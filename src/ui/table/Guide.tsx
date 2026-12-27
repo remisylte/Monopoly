@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { RULES } from '../../types/game';
 
 const SECTIONS: Array<[string, string]> = [
-  ['Cómo se gana', `Quedando como único sin bancarrota, o con el mayor patrimonio si se vota terminar. Al acabar la ronda ${RULES.MAX_ROUNDS} votan las personas (hace falta más de la mitad); si no, se vuelve a votar cada ${RULES.REVOTE_EVERY} rondas. Empiezas con $${RULES.STARTING_BALANCE}.`],
+  ['Cómo se gana', `Quedando como único sin bancarrota, o con el mayor patrimonio si se vota terminar. Una ronda se completa cuando todos los que siguen en juego han pasado por Salida. Al acabar la ronda ${RULES.MAX_ROUNDS} votan las personas (hace falta más de la mitad); si no, se vuelve a votar cada ${RULES.REVOTE_EVERY} rondas. Empiezas con $${RULES.STARTING_BALANCE}.`],
   ['Tu turno', `Una tirada de 2d12. Dobles: repites; al tercero vas a la cárcel. Pasar por Salida da $${RULES.GO_SALARY} y dividendos.`],
   ['Construir', 'Necesitas todas las ciudades del país sin hipotecas: 4 casas, 2 hoteles y Penthouse (cuesta 3×). Se vende al 50%.'],
   ['Préstamos y score', `Debes devolver en ${RULES.LOAN_TERM_LAPS} vueltas. Pagar a tiempo sube tu score; incumplir lo baja. Con menos de ${RULES.CREDIT.BLOCK_BELOW} no hay crédito.`],

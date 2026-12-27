@@ -16,7 +16,7 @@ export const RULES = {
   TECH_INNOVATION_BONUS: 0.2,
   MARKET_EVENT_EVERY: 5,
   MARKET_EVENT_DURATION: 2,
-  MAX_ROUNDS: 30, // al terminarla se vota
+  MAX_ROUNDS: 20, // al terminarla se vota
   REVOTE_EVERY: 5,
   DIVIDEND_RATE: 0.02,
   MAX_INVESTMENT: 2000, // por empresa
@@ -227,6 +227,9 @@ export interface GameState {
   lastRoll: LastRoll | null;
   lastPublicEvent: PublicEvent | null;
   currentActivity: Activity;
+  /** Cartas y eventos en pantalla para todos; se muestra la primera. */
+  activeCards: ActiveCard[];
+  cardSeq: number;
   /** Votación abierta para terminar; mientras exista, la partida está en pausa. */
   vote: Record<PlayerId, boolean> | null;
   /** Ronda tras la cual toca la próxima votación. */
@@ -253,6 +256,11 @@ export type Activity = 'idle' | 'thinking' | 'properties' | 'bolsa' | 'casino' |
 
 export interface PublicEvent {
   id: number; playerId: PlayerId; type: 'buy' | 'skip' | 'card' | 'casino'; title: string; detail?: string;
+}
+
+export interface ActiveCard {
+  id: number; playerId: PlayerId; playerName: string;
+  kind: 'chance' | 'community' | 'market' | 'tax' | 'jail'; title: string; description: string;
 }
 
 export interface PendingPayment {

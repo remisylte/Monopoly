@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { GameState } from '../../types/game';
+import { RULES, type GameState } from '../../types/game';
 import { Token } from '../tokens';
 import { Guide } from './Guide';
 
@@ -42,7 +42,8 @@ export function Hud({ g, playerId, color, muted, onMute, onCenter, onColor, onNe
         </div>}
       </div>
       <div className="hud-br">
-        <b>Ronda {g.round}{g.round <= 30 && ' / 30'}</b><span>Turno de {p.name}</span>
+        <b>Ronda {g.round}{g.round <= RULES.MAX_ROUNDS && ` / ${RULES.MAX_ROUNDS}`}</b><span>Turno de {p.name}</span>
+        <span>Faltan por pasar Salida: {g.turnOrder.filter((x) => !g.players[x]!.isBankrupt && g.players[x]!.lapsCompleted < g.round).map((x) => g.players[x]!.name).join(', ')}</span>
         {g.market.activeEvent && <span className="event">{EVENT[g.market.activeEvent.type]}</span>}
       </div>
     </>

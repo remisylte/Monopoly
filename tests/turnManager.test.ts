@@ -21,7 +21,7 @@ test('cuatro fases, cambio de jugador y ronda', () => {
     g = get(endTurn(g, rng));
     assert.equal(g.turnOrder[g.currentTurnIndex], expected);
   }
-  assert.equal(g.round, 2);
+  assert.equal(g.round, 1); // nadie ha pasado por Salida todavía
 });
 test('dobles repiten turno', () => {
   const g = get(endTurn(get(playRoll(game(), rng, makeRoll(1, 1))), rng));

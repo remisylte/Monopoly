@@ -6,7 +6,7 @@ import { addRecord, changeScore, charge, currentPlayerId, fail, isBlocked, ok, r
 import { applyRoll, rollDice, sendToJail, type DiceRoll } from './diceMovement';
 import { calculateRent, payDividends, randomMarketEvent, tickRentDiscounts } from './rentAndDividends';
 import { advanceMarket } from './market';
-import { publish } from './public';
+import { publish, showCard } from './public';
 import { checkDefaults, noteSkip } from './transactionEngine';
 
 export function createPlayer(id: PlayerId, name: string): MonopolyPlayer {
@@ -46,7 +46,7 @@ export function createGame(players: Array<{ id: PlayerId; name: string }>, rng?:
     rentDue: null, winnerIds: null, lastRoll: null,
     marketHistory: { TechCorp: [], BioHealth: [], InfraGlobal: [] },
     lastPublicEvent: null, currentActivity: 'idle',
-    vote: null, voteAfter: RULES.MAX_ROUNDS,
+    vote: null, voteAfter: RULES.MAX_ROUNDS, activeCards: [], cardSeq: 0,
     marketOdds: { TechCorp: 0.5, BioHealth: 0.5, InfraGlobal: 0.5 },
   };
   // 16 movimientos previos a la partida, para que la gráfica no empiece vacía.
@@ -77,6 +77,7 @@ function drawCard(s: GameState, id: PlayerId, deckId: DeckId, rng: Rng, now: str
   if (!cardId) return s;
   const card = CARD_BY_ID[cardId]!;
   addRecord(s, id, card.text, now, deckId);
+  showCard(s, id, deckId, deckId === 'chance' ? 'Suerte' : 'Arca Comunal', card.text);
   publish(s, id, 'card', deckId === 'chance' ? 'Suerte' : 'Arca Comunal', card.text);
   if (card.effects[0]![0] !== 'keep') returnCard(s, cardId);
   for (const [kind, arg, extra] of card.effects) s = applyEffect(s, id, cardId, kind!, arg!, extra, rng, now);
@@ -126,7 +127,11 @@ function land(s: GameState, id: PlayerId, rng: Rng, now: string): GameState {
   if (square.type === 'goToJail') {
     sendToJail(player);
     addRecord(s, id, 'Enviado a la cárcel', now);
-  } else if (square.type === 'tax') charge(s, id, null, square.taxAmount ?? 0);
+    showCard(s, id, 'jail', 'A la cárcel', 'Caíste en "Ir a la cárcel". Vas directo, sin cobrar la Salida.');
+  } else if (square.type === 'tax') {
+    charge(s, id, null, square.taxAmount ?? 0);
+    showCard(s, id, 'tax', square.name, `Paga $${square.taxAmount} al banco.`);
+  }
   else if (square.type === 'market') s = payDividends(s, id, rng);
   else if (square.type === 'chance' || square.type === 'community') s = drawCard(s, id, square.type, rng, now);
   else if (square.propertyId) {
@@ -152,13 +157,19 @@ export function playRoll(state: GameState, rng: Rng, forced?: DiceRoll, now = ''
   const move = applyRoll(state, id, roll);
   let s = move.state;
   s.phase = 'resolveSquare';
+  s.activeCards = [];
   s.lastRoll = { die1: roll.die1, die2: roll.die2, total: roll.total, isDoubles: roll.isDouble,
     playerId: id, rollId: (state.lastRoll?.rollId ?? 0) + 1 };
-  if (s.players[id]!.inJail && !state.players[id]!.inJail) addRecord(s, id, 'Enviado a la cárcel', now);
+  if (s.players[id]!.inJail && !state.players[id]!.inJail) {
+    addRecord(s, id, 'Enviado a la cárcel', now);
+    showCard(s, id, 'jail', 'A la cárcel', 'Tres dobles seguidos: vas directo a la cárcel.');
+  }
   if (!move.moved) return ok(s);
 
   if (move.passedGo) s = onPassGo(s, id, rng);
-  return ok(land(s, id, rng, now));
+  s = land(s, id, rng, now);
+  syncRound(s, rng);
+  return ok(s);
 }
 
 const usable = (type: HeldCard['type'], rent: number) =>
@@ -195,6 +206,30 @@ export function nextPhase(state: GameState): Result {
   });
 }
 
+/**
+ * La ronda es el mínimo de vueltas entre los jugadores activos, más 1:
+ * avanza cuando el último que faltaba cruza la Salida.
+ */
+function syncRound(s: GameState, rng: Rng): void {
+  const active = s.turnOrder.filter((id) => !s.players[id]!.isBankrupt);
+  const target = Math.min(...active.map((id) => s.players[id]!.lapsCompleted)) + 1;
+  while (s.round < target) {
+    s.round += 1;
+    if (s.market.eventEndsAtRound !== null && s.round >= s.market.eventEndsAtRound) {
+      s.market = { activeEvent: null, eventEndsAtRound: null };
+    }
+    advanceMarket(s, rng);
+    if (s.round % RULES.MARKET_EVENT_EVERY === 0) {
+      const event = randomMarketEvent(rng);
+      s.market = { activeEvent: event, eventEndsAtRound: s.round + RULES.MARKET_EVENT_DURATION };
+      const [title, text] = event.type === 'boom' ? ['Auge Económico', 'Las subidas de la Bolsa pegan más fuerte.']
+        : event.type === 'crisis' ? ['Crisis Financiera', 'Las bajadas pegan más fuerte y las subidas menos.']
+        : ['Innovación Tecnológica', 'TechCorp recibe un impulso extra.'];
+      showCard(s, currentPlayerId(s), 'market', title, `${text} Dura ${RULES.MARKET_EVENT_DURATION} rondas.`);
+    }
+  }
+}
+
 export function endTurn(state: GameState, rng: Rng): Result {
   return update(state, (s) => {
     const id = currentPlayerId(s);
@@ -207,22 +242,15 @@ export function endTurn(state: GameState, rng: Rng): Result {
     // Si cayó en una casilla libre y no la compró, se avisa a todos.
     if (s.lastRoll?.playerId === id) noteSkip(s);
     s.currentActivity = 'idle';
+    s.activeCards = [];
     s.casinoUsedThisTurn = false;
     if (p.doublesStreak > 0 && !p.inJail && !p.isBankrupt) return; // repite turno
     p.doublesStreak = 0;
-    const previousRound = s.round;
     for (let i = 0; i < s.turnOrder.length; i++) {
       s.currentTurnIndex = (s.currentTurnIndex + 1) % s.turnOrder.length;
-      if (s.currentTurnIndex === 0) s.round += 1;
       if (!s.players[currentPlayerId(s)]!.isBankrupt) break;
     }
-    if (s.market.eventEndsAtRound !== null && s.round >= s.market.eventEndsAtRound) {
-      s.market = { activeEvent: null, eventEndsAtRound: null };
-    }
-    if (s.round > previousRound) advanceMarket(s, rng);
-    if (s.round > previousRound && s.round % RULES.MARKET_EVENT_EVERY === 0) {
-      s.market = { activeEvent: randomMarketEvent(rng), eventEndsAtRound: s.round + RULES.MARKET_EVENT_DURATION };
-    }
+    syncRound(s, rng); // por si quebró el que faltaba
     checkWinner(s);
   });
 }

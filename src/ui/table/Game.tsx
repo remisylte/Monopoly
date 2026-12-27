@@ -7,8 +7,9 @@ import * as turn from '../../engine/turnManager';
 import * as tx from '../../engine/transactionEngine';
 import { leaveJailEarly, rollDice } from '../../engine/diceMovement';
 import { MarketChart } from './MarketChart';
+import { EventCard } from './EventCard';
 import { PublicBanner } from './PublicBanner';
-import { setActivity } from '../../engine/public';
+import { dismissCard, setActivity } from '../../engine/public';
 import { Trade } from '../Trade';
 import { Board } from './Board';
 import { Hud } from './Hud';
@@ -154,13 +155,16 @@ export function Game({ g, run, leave, mySeats, online, msg, setMsg }: {
           {myTurn && me.loans.filter((l) => l.remainingBalance > 0).map((l) => <div className="row" key={l.loanId}>
             Debes {money(l.remainingBalance)} (vuelta {l.dueLap}){Btn('Abonar', () => tx.repayLoan(g, l.loanId, Math.min(amount, l.remainingBalance)))}</div>)}
         </>} />}
-      {forSale && later !== offer && !g.rentDue && !panel && !moving && <BuyModal id={here.propertyId!}
+      {forSale && later !== offer && !g.rentDue && !panel && !moving && !g.activeCards?.length && <BuyModal id={here.propertyId!}
         buy={() => run(tx.buyProperty(g))} reject={() => { setRejected(offer); run(tx.declineProperty(g)); }} close={() => setLater(offer)} />}
       {((panel && panel !== 'Títulos') || proposal) && <section className="sheet">
         <div className="row"><b>{panel || 'Trato recibido'}</b>{panel && <button onClick={() => setPanel('')}>✕</button>}</div>
         {panel ? panels[panel] : <Trade g={g} run={run} seats={mySeats} viewOnly online />}
       </section>}
       <PublicBanner g={g} moving={moving} watching={!myTurn} color={color} />
+      {g.activeCards?.[0] && !moving && <EventCard key={g.activeCards[0].id} card={g.activeCards[0]}
+        canClose={mySeats.includes(g.activeCards[0].playerId) && !g.players[g.activeCards[0].playerId]!.isBot}
+        close={() => run(dismissCard(g))} />}
       <Dock actions={actions} />
     </div>
   );

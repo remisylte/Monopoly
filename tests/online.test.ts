@@ -44,7 +44,7 @@ test('partida completa solo entre bots', async () => {
   let x = 7;
   const rng = () => (x = (x * 48271) % 2147483647) / 2147483647;
   for (let i = 0; !g.winnerIds; i++) {
-    assert.ok(i < 5000, 'bloqueo');
+    assert.ok(i < 60000, 'bloqueo');
     const r = botStep(g, rng)!;
     assert.ok(r.ok, r.ok ? '' : r.error);
     g = r.value;

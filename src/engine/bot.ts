@@ -2,6 +2,7 @@
 import type { BotDifficulty, GameState, TradeBundle } from '../types/game';
 import { BOARD, PROPERTY_BY_ID } from '../data/board';
 import { currentPlayerId, type Result, type Rng } from './core';
+import { dismissCard } from './public';
 import * as turn from './turnManager';
 import * as tx from './transactionEngine';
 
@@ -14,6 +15,8 @@ const value = (b: TradeBundle) => b.money + b.cardIds.length * 150 +
 
 export function botStep(g: GameState, rng: Rng): Result | null {
   if (g.winnerIds || g.vote) return null;
+  const card = g.activeCards?.[0];
+  if (card && g.players[card.playerId]!.isBot) return dismissCard(g);
   for (const a of Object.values(g.agreements)) {
     const bot = g.players[a.counterpartyId]!;
     if (a.status !== 'proposed' || !bot.isBot) continue;

@@ -177,3 +177,4 @@ span.up{color:#22c55e}span.down{color:#ef4444}.trend{border:1px solid;border-rad
 @media (min-width:1024px){.public{top:120px;left:8px;right:auto;width:220px}}
 .guide{position:fixed;inset:0;z-index:8;overflow:auto;background:#050811f2;padding:16px;text-align:left;font-size:14px}.guide>div{max-width:560px;margin:auto}.guide h2{margin-top:14px}
 .vote{inset:0;display:grid;place-items:center;z-index:6}.vote>div{background:#0D1117;border:1px solid var(--cy);border-radius:16px;padding:16px;width:min(380px,92vw)}.vote .row{justify-content:space-between}
+.event-card{width:270px}.event-card .event-text{font-size:16px;color:var(--fg);padding:18px 14px}.buy .continue{width:auto;height:auto;font-size:16px;padding:10px 28px;margin-top:10px;color:#050811}

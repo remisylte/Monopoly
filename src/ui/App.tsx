@@ -101,7 +101,7 @@ export function App({ online, goOnline, back, status }: { online?: rooms.RoomAda
     if (!g || !runsBots) return;
     const next = botStep(g, rng);
     if (!next?.ok) return;
-    const timer = setTimeout(() => save(next.value), Math.max(1400, busy.current.until - Date.now()));
+    const timer = setTimeout(() => save(next.value), Math.max(g.activeCards?.length ? 4500 : 1400, busy.current.until - Date.now()));
     return () => clearTimeout(timer);
   });
   if (!g) return online ? <Lobby adapter={online} code={code} room={room} join={(c) => { setCode(c); if (!c) setRoom(null); }} back={back} /> : <Setup start={save} goOnline={goOnline} status={status} />;

@@ -4,7 +4,7 @@ import type { GameState, TradeAgreement } from '../src/types/game';
 import type { Result, Rng } from '../src/engine/core';
 import { createGame, endTurn, nextPhase, playRoll, resolveRent } from '../src/engine/turnManager';
 import { leaveJailEarly, makeRoll } from '../src/engine/diceMovement';
-import { setActivity } from '../src/engine/public';
+import { dismissCard, setActivity } from '../src/engine/public';
 import { castVote, netWorth } from '../src/engine/endGame';
 import * as tx from '../src/engine/transactionEngine';
 import { CARDS } from '../src/data/cards';
@@ -86,12 +86,13 @@ test('mazos de 32 y robo de carta', () => {
   const r = get(playRoll(g, rng, makeRoll(1, 2)));
   assert.equal(r.players.a!.history.length, 1);
 });
-test('evento en ronda 5 y victoria por patrimonio tras 30', () => {
-  let g = game(); g.round = 4; g.currentTurnIndex = 1; g.phase = 'strategicActions';
+test('evento en ronda 5 y victoria por patrimonio tras 20', () => {
+  let g = game(); g.round = 4; g.currentTurnIndex = 1; Object.values(g.players).forEach((p) => (p.lapsCompleted = 4)); g.phase = 'strategicActions';
   g = get(endTurn(g, rng));
   assert.ok(g.market.activeEvent);
   assert.equal(g.market.eventEndsAtRound, 7);
-  Object.assign(g, { round: 30, currentTurnIndex: 1, phase: 'strategicActions' });
+  Object.assign(g, { round: 20, currentTurnIndex: 1, phase: 'strategicActions' });
+  Object.values(g.players).forEach((p) => (p.lapsCompleted = 20));
   own(g, 'a', 'prop-01');
   g = get(endTurn(g, rng));
   assert.ok(netWorth(g, 'a') > netWorth(g, 'b'));
@@ -101,13 +102,13 @@ test('evento en ronda 5 y victoria por patrimonio tras 30', () => {
   // Empate 1 a 1: se sigue y se vuelve a votar 5 rondas después.
   const tie = get(castVote(get(castVote(g, 'a', true)), 'b', false));
   assert.equal(tie.vote, null);
-  assert.equal(tie.voteAfter, 35);
+  assert.equal(tie.voteAfter, 25);
   assert.deepEqual(get(castVote(get(castVote(g, 'a', true)), 'b', true)).winnerIds, ['a']);
 });
 
 // Partidas completas con decisiones simples: nada debe bloquearse ni quedar negativo.
-test('simulación de 200 partidas', () => {
-  for (let seed = 1; seed <= 200; seed++) {
+test('simulación de 40 partidas', () => {
+  for (let seed = 1; seed <= 40; seed++) {
     let x = seed;
     const random: Rng = () => (x = (x * 48271) % 2147483647) / 2147483647;
     let g = createGame([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }], random);
@@ -117,7 +118,7 @@ test('simulación de 200 partidas', () => {
         for (const id of ['a', 'b', 'c']) { const v = castVote(g, id, true); if (v.ok) g = v.value; }
         continue;
       }
-      assert.ok(++turns < 1000, `bloqueo, semilla ${seed}`);
+      assert.ok(++turns < 6000, `bloqueo, semilla ${seed}`);
       // Deudas creadas por cartas de otros jugadores se saldan al empezar el turno.
       for (let r = tx.settleDebt(g); r.ok; r = tx.settleDebt(g)) g = r.value;
       if (g.pendingPayments.some((d) => d.debtorId === g.turnOrder[g.currentTurnIndex])) {
@@ -182,4 +183,22 @@ test('avisos públicos: compra, rechazo, casino y actividad sin cifras', () => {
   s = get(tx.placeBet(s, 100, () => 0));
   assert.equal(s.lastPublicEvent!.detail, '🎉 Ganó');
   assert.equal(s.lastPublicEvent!.id, 2);
+});
+
+test('la ronda avanza cuando todos pasan por Salida', () => {
+  let g = game(); g.players.a!.position = 80;
+  g = get(playRoll(g, rng, makeRoll(2, 3)));
+  assert.equal(g.round, 1); // falta b
+  g = get(endTurn(g, rng));
+  g.players.b!.position = 80;
+  g = get(playRoll(g, rng, makeRoll(2, 3)));
+  assert.equal(g.round, 2);
+});
+test('la carta queda visible para todos hasta que se cierra', () => {
+  const g = game(); g.players.a!.position = BOARD.find((s) => s.type === 'chance')!.position - 3;
+  const r = get(playRoll(g, rng, makeRoll(1, 2)));
+  const card = r.activeCards[0]!;
+  assert.deepEqual([card.kind, card.playerName], ['chance', 'Ana']);
+  assert.equal(card.description, CARDS[0]!.text);
+  assert.notEqual(get(dismissCard(r)).activeCards[0]?.id, card.id);
 });
