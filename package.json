@@ -1,0 +1,23 @@
+{
+  "name": "monopoly-personalizado",
+  "private": true,
+  "scripts": {
+    "test": "tsx --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "typescript": "^5",
+    "tsx": "^4",
+    "@types/node": "^22",
+    "vite": "^6",
+    "@types/react": "^18",
+    "@types/react-dom": "^18"
+  },
+  "dependencies": {
+    "react": "^18",
+    "react-dom": "^18",
+    "firebase": "^11"
+  }
+}
