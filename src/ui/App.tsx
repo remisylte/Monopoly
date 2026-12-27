@@ -24,7 +24,9 @@ const rng = Math.random;
 const money = (n: number) => `$${n.toLocaleString('es')}`;
 const load = (): GameState | null => { try { return JSON.parse(localStorage.getItem(KEY)!); } catch { return null; } };
 
-function Setup({ start }: { start: (g: GameState) => void }) {
+type OnlineProps = { goOnline?: () => void; status?: string };
+
+function Setup({ start, goOnline, status }: { start: (g: GameState) => void } & OnlineProps) {
   const ids = Object.keys(TOKENS);
   const [list, set] = useState([{ name: 'Jugador 1', token: ids[0]!, bot: '' }, { name: 'Jugador 2', token: ids[1]!, bot: '' }]);
   const edit = (i: number, patch: object) => set(list.map((p, j) => (j === i ? { ...p, ...patch } : p)));
@@ -32,6 +34,8 @@ function Setup({ start }: { start: (g: GameState) => void }) {
     <main>
       <h1>Monopoly 83</h1>
       <Guide />
+      {goOnline && <div className="row"><button className="main" onClick={goOnline}>🌐 Jugar en línea</button></div>}
+      {status && <p>{status}</p>}
       {list.map((p, i) => (
         <div className="row" key={i}>
           <Token id={p.token} color={COLORS[i]!} size={32} />
@@ -57,7 +61,7 @@ function Setup({ start }: { start: (g: GameState) => void }) {
   );
 }
 
-export function App({ online }: { online?: rooms.RoomAdapter }) {
+export function App({ online, goOnline, back, status }: { online?: rooms.RoomAdapter; back: () => void } & OnlineProps) {
   const [local, setG] = useState<GameState | null>(load);
   // El código se recuerda para volver a la sala tras cerrar o recargar.
   const [code, setCode] = useState(() => { try { return (online && localStorage.getItem('monopoly-room')) || ''; } catch { return ''; } });
@@ -100,7 +104,7 @@ export function App({ online }: { online?: rooms.RoomAdapter }) {
     const timer = setTimeout(() => save(next.value), Math.max(1400, busy.current.until - Date.now()));
     return () => clearTimeout(timer);
   });
-  if (!g) return online ? <Lobby adapter={online} code={code} room={room} join={setCode} /> : <Setup start={save} />;
+  if (!g) return online ? <Lobby adapter={online} code={code} room={room} join={(c) => { setCode(c); if (!c) setRoom(null); }} back={back} /> : <Setup start={save} goOnline={goOnline} status={status} />;
 
   const id = currentPlayerId(g);
   const p = g.players[id]!;
