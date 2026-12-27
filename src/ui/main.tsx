@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Component, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 import { App } from './App';
@@ -33,6 +33,20 @@ function Root() {
   return <App key={online ? 'on' : 'off'} online={online} goOnline={isConfigured ? connect : undefined} back={back} status={status} />;
 }
 
-createRoot(document.getElementById('root')!).render(<Root />);
+// Si algo falla al dibujar, muestra el error en vez de dejar la pantalla vacía.
+class Guard extends Component<{ children: ReactNode }, { error?: Error }> {
+  state: { error?: Error } = {};
+  static getDerivedStateFromError(error: Error) { return { error }; }
+  render() {
+    if (!this.state.error) return this.props.children;
+    const reset = () => {
+      try { localStorage.removeItem(MODE); localStorage.removeItem('monopoly-room'); } catch { /* sin guardado */ }
+      location.reload();
+    };
+    return <main><h1>Algo falló</h1><p>{this.state.error.message}</p><button className="main" onClick={reset}>Volver al inicio</button></main>;
+  }
+}
+
+createRoot(document.getElementById('root')!).render(<Guard><Root /></Guard>);
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js');

@@ -68,7 +68,7 @@ export function App({ online, goOnline, back, status }: { online?: rooms.RoomAda
   useEffect(() => { try { if (online) code ? localStorage.setItem('monopoly-room', code) : localStorage.removeItem('monopoly-room'); } catch { /* sin guardado */ } }, [code]);
   useEffect(() => (code ? online?.presence?.(code) : undefined), [online, code]);
   const [room, setRoom] = useState<rooms.Room | null>(null);
-  useEffect(() => (online && code ? online.subscribe(code, setRoom) : undefined), [online, code]);
+  useEffect(() => (online && code ? online.subscribe(code, (r) => setRoom(r?.seats ? r : null)) : undefined), [online, code]);
   const g = online ? rooms.readState(room) : local;
   const [msg, setMsg] = useState('');
   const save = (s: GameState | null) => {
