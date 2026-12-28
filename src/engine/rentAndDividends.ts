@@ -6,7 +6,9 @@ export function calculateRent(state: GameState, propertyId: PropertyId, payerId:
   const prop = state.properties[propertyId];
   const def = PROPERTY_BY_ID[propertyId];
   if (!prop || !def || !prop.ownerId || prop.ownerId === payerId || prop.isMortgaged) return 0;
-  const rent = def.rentByLevel[prop.buildingLevel] ?? 0;
+  const owned = def.groupId === 'TR' ? Object.values(state.properties).filter((x) =>
+    x.ownerId === prop.ownerId && !x.isMortgaged && x.propertyId.startsWith('tr-')).length : 0;
+  const rent = def.rentByLevel[owned ? owned - 1 : prop.buildingLevel] ?? 0;
   // Los descuentos no se acumulan: aplica el mayor.
   const discount = state.rentDiscounts
     .filter((d) => d.beneficiaryId === payerId && d.grantorId === prop.ownerId &&

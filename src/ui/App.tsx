@@ -14,7 +14,7 @@ import { Game } from './table/Game';
 import type { GameState } from '../types/game';
 
 const COLORS = ['#e5484d', '#3b82f6', '#22a06b', '#d97706', '#8b5cf6', '#0891b2'];
-const KEY = 'monopoly-save-v3';
+const KEY = 'monopoly-save-v4';
 const ERRORS: Record<string, string> = {
   INSUFFICIENT_FUNDS: 'Saldo insuficiente', INVESTMENT_CAP: 'Máximo $2,000 por empresa', PENDING_PAYMENT: 'Primero paga tu deuda', CREDIT_LIMIT: 'Supera tu límite de crédito',
   INCOMPLETE_GROUP: 'Necesitas el grupo completo sin hipotecas', SELL_BUILDINGS_FIRST: 'Vende primero los edificios',

@@ -79,8 +79,8 @@ test('exención de renta', () => {
   assert.equal(get(resolveRent(r, 'ch-6')).players.a!.digitalBalance, 5000);
   assert.equal(get(resolveRent(r)).players.a!.digitalBalance, 4984);
 });
-test('mazos de 32 y robo de carta', () => {
-  assert.equal(CARDS.filter((c) => c.deck === 'chance').length, 32);
+test('mazos de 33 y robo de carta', () => {
+  assert.equal(CARDS.filter((c) => c.deck === 'chance').length, 33);
   const pos = BOARD.find((s) => s.type === 'chance')!.position;
   const g = game(); g.players.a!.position = pos - 3;
   const r = get(playRoll(g, rng, makeRoll(1, 2)));
@@ -186,11 +186,11 @@ test('avisos públicos: compra, rechazo, casino y actividad sin cifras', () => {
 });
 
 test('la ronda avanza cuando todos pasan por Salida', () => {
-  let g = game(); g.players.a!.position = 80;
+  let g = game(); g.players.a!.position = 92;
   g = get(playRoll(g, rng, makeRoll(2, 3)));
   assert.equal(g.round, 1); // falta b
   g = get(endTurn(g, rng));
-  g.players.b!.position = 80;
+  g.players.b!.position = 92;
   g = get(playRoll(g, rng, makeRoll(2, 3)));
   assert.equal(g.round, 2);
 });

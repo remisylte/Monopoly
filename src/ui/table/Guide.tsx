@@ -8,7 +8,7 @@ const SECTIONS: Array<[string, string]> = [
   ['Construir', 'Necesitas todas las ciudades del país sin hipotecas: 4 casas, 2 hoteles y Penthouse (cuesta 3×). Se vende al 50%.'],
   ['Préstamos y score', `Debes devolver en ${RULES.LOAN_TERM_LAPS} vueltas. Pagar a tiempo sube tu score; incumplir lo baja. Con menos de ${RULES.CREDIT.BLOCK_BELOW} no hay crédito.`],
   ['Bolsa', `El precio sube o baja cada ronda y tu inversión con él: al retirar ganas o pierdes. Máximo $${RULES.MAX_INVESTMENT} por empresa. Cada inversión se vende sola a las ${RULES.INVESTMENT_ROUNDS} rondas. Los dividendos son un ${RULES.DIVIDEND_RATE * 100}% fijo. TechCorp arriesga más; InfraGlobal menos.`],
-  ['Casino', 'Solo si caes en él, de $100 a $2,500. Hasta $899 pagas 1.5× (55%), hasta $1,699 2× (45%) y más, 3× (30%).'],
+  ['Casino', 'Disponible en tu turno, de $100 a $2,500. Caer en la casilla suma 10% y cada $1,000 de deuda 5% (máx. 20%). Hasta $899 pagas 1.5× (55%), hasta $1,699 2× (45%) y más, 3× (30%).'],
   ['Cartas y tratos', 'Las cartas que guardas se usan cuando las necesites y se pueden negociar. No se permiten regalos.'],
 ];
 

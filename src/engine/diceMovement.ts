@@ -1,5 +1,5 @@
 import { RULES, type GameState, type MonopolyPlayer, type PlayerId } from '../types/game';
-import { charge, returnCard, update, currentPlayerId, type Result, type Rng } from './core';
+import { charge, logMove, returnCard, update, currentPlayerId, type Result, type Rng } from './core';
 
 export interface DiceRoll { die1: number; die2: number; total: number; isDouble: boolean }
 
@@ -42,7 +42,7 @@ export function applyRoll(state: GameState, playerId: PlayerId, roll: DiceRoll):
     if (!roll.isDouble) {
       p.jailTurns += 1;
       if (p.jailTurns < RULES.MAX_JAIL_ATTEMPTS) return stay;
-      charge(s, playerId, null, RULES.JAIL_FINE);
+      charge(s, playerId, null, RULES.JAIL_FINE, 'Multa de cárcel');
     }
     leaveJail(p);
   } else {
@@ -58,6 +58,7 @@ export function applyRoll(state: GameState, playerId: PlayerId, roll: DiceRoll):
   if (move.passedGo) {
     p.lapsCompleted += 1;
     p.digitalBalance += RULES.GO_SALARY;
+    logMove(s, null, playerId, RULES.GO_SALARY, 'Sueldo de Salida');
   }
   return { state: s, moved: true, passedGo: move.passedGo };
 }
@@ -74,6 +75,7 @@ export function leaveJailEarly(state: GameState, method: 'fine' | 'card'): Resul
     } else {
       if (p.digitalBalance < RULES.JAIL_FINE) return 'INSUFFICIENT_FUNDS';
       p.digitalBalance -= RULES.JAIL_FINE;
+      logMove(s, p.id, null, RULES.JAIL_FINE, 'Multa de cárcel');
     }
     leaveJail(p);
   });

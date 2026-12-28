@@ -9,13 +9,13 @@ const LABEL: Record<string, string> = {
 
 export interface Piece { id: string; token?: string; color: string; hop?: boolean }
 
-export function Tile({ square, state, owner, pieces, active, size, style, onClick, onHover }: {
-  square: Square; state?: PropertyState; owner?: string; pieces: Piece[]; active: boolean; size: number;
+export function Tile({ square, state, owner, pieces, active, reach, size, style, onClick, onHover }: {
+  square: Square; state?: PropertyState; owner?: string; pieces: Piece[]; active: boolean; reach: boolean; size: number;
   style: object; onClick: () => void; onHover?: (e: { clientX: number; clientY: number } | null) => void;
 }) {
   const def = square.propertyId ? PROPERTY_BY_ID[square.propertyId] : undefined;
   return (
-    <div role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') onClick(); }} id={`sq-${square.position}`} className={`sq ${square.type}${active ? ' active' : ''}${state?.isMortgaged ? ' mortgaged' : ''}`}
+    <div role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') onClick(); }} id={`sq-${square.position}`} className={`sq ${square.type}${active ? ' active' : ''}${reach ? ' reach' : ''}${state?.isMortgaged ? ' mortgaged' : ''}`}
       style={{ ...style, ...(def ? { '--c': GROUP_COLOR[def.groupId] } : {}), ...(owner ? { boxShadow: `inset 0 -4px 0 ${owner}` } : {}) }}
       aria-label={square.name} onClick={onClick} onMouseMove={onHover} onMouseLeave={() => onHover?.(null)}>
       {def ? <>

@@ -2,7 +2,7 @@
 // Dinero en enteros; tasas como fracción (0.02 = 2%).
 
 export const RULES = {
-  BOARD_SIZE: 83, // posiciones 0..79, Salida = 0
+  BOARD_SIZE: 95, // posiciones 0..79, Salida = 0
   DIE_SIDES: 12,
   STARTING_BALANCE: 5000,
   CREDIT: { MIN: 300, MAX: 900, BASE: 500, BLOCK_BELOW: 400, ON_TIME: 50, DEFAULT: -100 },
@@ -10,7 +10,7 @@ export const RULES = {
   GO_SALARY: 400, // se suma a los dividendos
   BASE_INTEREST_RATE: 0.1,
   MAX_DOUBLES: 3,
-  JAIL_POSITION: 20,
+  JAIL_POSITION: 24,
   JAIL_FINE: 500,
   MAX_JAIL_ATTEMPTS: 3,
   TECH_INNOVATION_BONUS: 0.2,
@@ -74,6 +74,7 @@ export interface MonopolyPlayer {
   doublesStreak: number;
   tokenId?: string;
   isBot?: boolean;
+  rescued?: boolean;
   botDifficulty?: BotDifficulty;
 }
 
@@ -101,7 +102,7 @@ export interface HeldCard {
 }
 
 // ---------- Propiedades ----------
-export type Sector = 'commercial' | 'industrial' | 'residential';
+export type Sector = 'commercial' | 'industrial' | 'residential' | 'transport';
 
 export interface PropertyDefinition {
   id: PropertyId;
@@ -226,6 +227,9 @@ export interface GameState {
   /** Última tirada de cualquier jugador; rollId crece en cada lanzamiento. */
   lastRoll: LastRoll | null;
   lastPublicEvent: PublicEvent | null;
+  /** Últimos movimientos de dinero, para animarlos en todos los dispositivos. */
+  moves?: MoneyMove[];
+  moveSeq?: number;
   currentActivity: Activity;
   /** Cartas y eventos en pantalla para todos; se muestra la primera. */
   activeCards: ActiveCard[];
@@ -246,6 +250,9 @@ export interface GameState {
   winnerIds: PlayerId[] | null;
 }
 
+/** null = banco; amount null = no se muestra la cifra. */
+export interface MoneyMove { id: number; from: PlayerId | null; to: PlayerId | null; amount: number | null; label: string }
+
 export interface LastRoll {
   die1: number; die2: number; total: number; isDoubles: boolean; playerId: PlayerId; rollId: number;
 }
@@ -255,7 +262,7 @@ export interface Candle { open: number; high: number; low: number; close: number
 export type Activity = 'idle' | 'thinking' | 'properties' | 'bolsa' | 'casino' | 'trades';
 
 export interface PublicEvent {
-  id: number; playerId: PlayerId; type: 'buy' | 'skip' | 'card' | 'casino'; title: string; detail?: string;
+  id: number; playerId: PlayerId; type: 'buy' | 'skip' | 'card' | 'casino' | 'pay' | 'trade'; title: string; detail?: string;
 }
 
 export interface ActiveCard {

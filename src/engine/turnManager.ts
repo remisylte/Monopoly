@@ -2,7 +2,7 @@ import { RULES, type DeckId, type GameState, type HeldCard, type MonopolyPlayer,
 import { BOARD, PROPERTIES, PROPERTY_BY_ID } from '../data/board';
 import { CARDS, CARD_BY_ID } from '../data/cards';
 import { checkWinner } from './endGame';
-import { addRecord, changeScore, charge, currentPlayerId, fail, isBlocked, ok, returnCard, update, type Result, type Rng } from './core';
+import { logMove, addRecord, changeScore, charge, currentPlayerId, fail, isBlocked, ok, returnCard, update, type Result, type Rng } from './core';
 import { applyRoll, rollDice, sendToJail, type DiceRoll } from './diceMovement';
 import { calculateRent, payDividends, randomMarketEvent, tickRentDiscounts } from './rentAndDividends';
 import { advanceMarket } from './market';
@@ -67,6 +67,7 @@ function moveTo(s: GameState, id: PlayerId, position: number, rng: Rng, now: str
   if (passed) {
     p.lapsCompleted += 1;
     p.digitalBalance += RULES.GO_SALARY;
+    logMove(s, null, id, RULES.GO_SALARY, 'Sueldo de Salida');
     s = onPassGo(s, id, rng);
   }
   return land(s, id, rng, now);
@@ -89,10 +90,15 @@ function applyEffect(s: GameState, id: PlayerId, cardId: string, kind: string, a
   const p = s.players[id]!;
   const n = Number(arg);
   const rivals = s.turnOrder.filter((x) => x !== id && !s.players[x]!.isBankrupt);
-  const gain = (amount: number) => (amount >= 0 ? void (p.digitalBalance += amount) : charge(s, id, null, -amount));
+  const gain = (amount: number, shown: number | null = amount) => {
+    if (amount < 0) return charge(s, id, null, -amount, 'Carta');
+    p.digitalBalance += amount;
+    if (amount) logMove(s, null, id, shown, 'Carta');
+  };
   switch (kind) {
     case 'keep': p.heldCards.push({ cardId, type: arg as HeldCard['type'], transferable: true }); break;
     case 'money': gain(n); break;
+    case 'random': gain(n * (1 + Math.floor(rng() * 10))); break;
     case 'score': changeScore(p, n); break;
     case 'jail': sendToJail(p); break;
     case 'dividends': return payDividends(s, id, rng);
@@ -112,12 +118,18 @@ function applyEffect(s: GameState, id: PlayerId, cardId: string, kind: string, a
     case 'perProperty': gain(-Math.min(400, n * p.properties.length)); break;
     case 'perBuilding': gain(-n * p.properties.reduce((t, x) => t + s.properties[x]!.buildingLevel, 0)); break;
     case 'sector': gain(100 * p.properties.filter((x) => PROPERTY_BY_ID[x]!.sector === arg).length); break;
-    case 'collect': for (const r of rivals) charge(s, r, id, n); break;
-    case 'pay': for (const r of rivals) charge(s, id, r, n); break;
-    case 'shares': gain(p.investments.some((i) => i.companyId === arg) ? Number(extra) : 50); break;
+    case 'collect': for (const r of rivals) charge(s, r, id, n, 'Carta'); break;
+    case 'pay': for (const r of rivals) charge(s, id, r, n, 'Carta'); break;
+    case 'shares': gain(p.investments.some((i) => i.companyId === arg) ? Number(extra) : 50, null); break;
     case 'capital': gain(Math.min(500, Math.max(100, Math.floor(p.digitalBalance / 10)))); break;
   }
   return s;
+}
+
+function payRent(s: GameState, from: PlayerId, to: PlayerId, amount: number): void {
+  const paid = s.players[from]!.digitalBalance >= amount;
+  charge(s, from, to, amount, 'Renta');
+  publish(s, from, 'pay', `💸 ${s.players[from]!.name} ${paid ? 'pagó' : 'debe'} $${amount} de renta a ${s.players[to]!.name}`);
 }
 
 /** Resuelve la casilla en la que está el jugador. */
@@ -129,17 +141,21 @@ function land(s: GameState, id: PlayerId, rng: Rng, now: string): GameState {
     addRecord(s, id, 'Enviado a la cárcel', now);
     showCard(s, id, 'jail', 'A la cárcel', 'Caíste en "Ir a la cárcel". Vas directo, sin cobrar la Salida.');
   } else if (square.type === 'tax') {
-    charge(s, id, null, square.taxAmount ?? 0);
+    charge(s, id, null, square.taxAmount ?? 0, 'Impuesto');
     showCard(s, id, 'tax', square.name, `Paga $${square.taxAmount} al banco.`);
   }
-  else if (square.type === 'market') s = payDividends(s, id, rng);
+  else if (square.type === 'market') {
+    for (const i of player.investments) i.amountInvested *= 2;
+    showCard(s, id, 'market', 'Bolsa', player.investments.length ? 'Caíste en Bolsa: el valor de tus inversiones se duplica.' : 'Caíste en Bolsa, pero no tienes inversiones que duplicar.');
+    s = payDividends(s, id, rng);
+  }
   else if (square.type === 'chance' || square.type === 'community') s = drawCard(s, id, square.type, rng, now);
   else if (square.propertyId) {
     const owner = s.properties[square.propertyId]!.ownerId;
     const amount = calculateRent(s, square.propertyId, id);
     if (owner && amount > 0) {
       if (player.heldCards.some((c) => usable(c.type, amount))) s.rentDue = { creditorId: owner, amount };
-      else charge(s, id, owner, amount);
+      else payRent(s, id, owner, amount);
     }
   }
   return s;
@@ -173,7 +189,7 @@ export function playRoll(state: GameState, rng: Rng, forced?: DiceRoll, now = ''
 }
 
 const usable = (type: HeldCard['type'], rent: number) =>
-  type === 'rentExemption' || (type === 'debtForgiveness' && rent <= RULES.DEBT_FORGIVENESS_CAP);
+  type === 'rentExemption';
 
 /** Paga el alquiler pendiente o lo anula con una carta. */
 export function resolveRent(state: GameState, cardId?: string): Result {
@@ -187,7 +203,10 @@ export function resolveRent(state: GameState, cardId?: string): Result {
       if (i < 0) return 'CARD_NOT_USABLE';
       p.heldCards.splice(i, 1);
       returnCard(s, cardId);
-    } else charge(s, id, due.creditorId, due.amount);
+      s.players[due.creditorId]!.digitalBalance += due.amount;
+      logMove(s, null, due.creditorId, due.amount, `Renta de ${p.name}, paga el banco`);
+      publish(s, id, 'pay', `🏦 El banco pagó la renta de $${due.amount} a ${s.players[due.creditorId]!.name} por ${p.name}`);
+    } else payRent(s, id, due.creditorId, due.amount);
     s.rentDue = null;
   });
 }
@@ -218,7 +237,6 @@ function syncRound(s: GameState, rng: Rng): void {
     if (s.market.eventEndsAtRound !== null && s.round >= s.market.eventEndsAtRound) {
       s.market = { activeEvent: null, eventEndsAtRound: null };
     }
-    advanceMarket(s, rng);
     if (s.round % RULES.MARKET_EVENT_EVERY === 0) {
       const event = randomMarketEvent(rng);
       s.market = { activeEvent: event, eventEndsAtRound: s.round + RULES.MARKET_EVENT_DURATION };
@@ -246,10 +264,12 @@ export function endTurn(state: GameState, rng: Rng): Result {
     s.casinoUsedThisTurn = false;
     if (p.doublesStreak > 0 && !p.inJail && !p.isBankrupt) return; // repite turno
     p.doublesStreak = 0;
+    const before = s.currentTurnIndex;
     for (let i = 0; i < s.turnOrder.length; i++) {
       s.currentTurnIndex = (s.currentTurnIndex + 1) % s.turnOrder.length;
       if (!s.players[currentPlayerId(s)]!.isBankrupt) break;
     }
+    if (s.currentTurnIndex <= before) advanceMarket(s, rng); // vuelta completa de turnos
     syncRound(s, rng); // por si quebró el que faltaba
     checkWinner(s);
   });

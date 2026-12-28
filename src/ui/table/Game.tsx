@@ -12,6 +12,8 @@ import { PublicBanner } from './PublicBanner';
 import { dismissCard, setActivity } from '../../engine/public';
 import { Trade } from '../Trade';
 import { Board } from './Board';
+import { PropCard } from './Mini';
+import { MoneyFlow } from './MoneyFlow';
 import { Hud } from './Hud';
 import { Dock, type Action } from './Dock';
 import { BuyModal, Properties } from './Cards';
@@ -55,6 +57,8 @@ export function Game({ g, run, leave, mySeats, online, msg, setMsg }: {
   const myTurn = mySeats.includes(id) && !p.isBot;
   const viewer = myTurn || !online ? id : mySeats[0]!;
   const me = g.players[viewer]!;
+  const human = (x: string) => !g.players[x]!.isBot;
+  const own = online ? mySeats.find(human) ?? mySeats[0]! : human(id) ? id : g.turnOrder.find(human) ?? id;
   const color = (x: string) => colors[x] ?? COLORS[g.turnOrder.indexOf(x)]!;
   const here = BOARD[p.position]!;
   const debt = g.pendingPayments.find((d) => d.debtorId === id);
@@ -82,11 +86,15 @@ export function Game({ g, run, leave, mySeats, online, msg, setMsg }: {
   if (myTurn) {
     if (g.rentDue) {
       actions.push(action('💸', `Pagar ${money(g.rentDue.amount)}`, () => run(turn.resolveRent(g)), { big: true }));
-      for (const c of p.heldCards.filter((c) => c.type !== 'jailFree'))
-        actions.push(action('🃏', c.type === 'rentExemption' ? 'Exención' : 'Perdón', () => run(turn.resolveRent(g, c.cardId))));
+      for (const c of p.heldCards.filter((c) => c.type === 'rentExemption'))
+        actions.push(action('🃏', 'El banco paga la renta', () => run(turn.resolveRent(g, c.cardId))));
     }
     if (debt) actions.push(action('💸', `Deuda ${money(debt.amount)}`, () => run(tx.settleDebt(g)), { big: true }),
       action('🏳', 'Bancarrota', () => run(tx.declareBankruptcy(g))));
+    if (p.heldCards.some((c) => c.type === 'debtForgiveness') && (debt ? !debt.creditorId : p.loans.some((l) => l.remainingBalance > 0)))
+      actions.push(action('🕊', 'Perdonar $500 al banco', () => run(tx.forgiveDebt(g))));
+    if (tx.canRescue(g)) actions.push(action('🛟', 'Rescate $5000', () => run(tx.rescue(g)), { big: true }));
+    if (!p.isBankrupt) actions.push(action('🎰', 'Casino', open('Casino'), { small: true }));
     if (p.isBankrupt) actions.push(action('⏭', 'Terminar Turno', () => run(turn.endTurn(g, Math.random)), { big: true }));
     else if (g.phase === 'roll') {
       actions.push(action('🎲', 'Lanzar', () => {
@@ -100,15 +108,15 @@ export function Game({ g, run, leave, mySeats, online, msg, setMsg }: {
     } else {
       if (forSale) actions.push(action('🏷', `Comprar ${money(PROPERTY_BY_ID[here.propertyId!]!.price)}`, () => run(tx.buyProperty(g)), { big: true }));
       actions.push(action('🏗', 'Gestión', open('Gestión')), action('📇', 'Títulos', open('Títulos')), action('🤝', 'Tratos', open('Tratos')),
-        action('⏭', 'Terminar Turno', () => run(turn.endTurn(g, Math.random))),
-        action('📈', 'Bolsa', open('Bolsa'), { small: true }), action('🎰', 'Casino', open('Casino'), { small: true }));
+        action('⏭', 'Terminar Turno', () => run(turn.endTurn(g, Math.random)), { big: !forSale }),
+        action('📈', 'Bolsa', open('Bolsa'), { small: true }));
     }
   } else actions.push(action('📇', 'Ver Títulos', open('Títulos')));
 
   const input = <input type="number" inputMode="numeric" value={amount} onChange={(e) => setAmount(Math.floor(+e.target.value))} />;
   const panels: Record<string, ReactNode> = {
-    'Gestión': me.properties.length ? me.properties.map((x) => <div className="row" key={x}>
-      <span>{PROPERTY_BY_ID[x]!.name} · nivel {g.properties[x]!.buildingLevel}{g.properties[x]!.isMortgaged && ' · hipotecada'}</span>
+    'Gestión': me.properties.length ? me.properties.map((x) => <div className="row manage" key={x}>
+      <PropCard g={g} id={x} />
       {Btn('Construir', () => tx.build(g, x))}{Btn('Vender', () => tx.sellBuilding(g, x))}
       {g.properties[x]!.isMortgaged ? Btn('Liberar', () => tx.unmortgage(g, x)) : Btn('Hipotecar', () => tx.mortgage(g, x))}
     </div>) : <p>Aún no tienes propiedades.</p>,
@@ -126,7 +134,7 @@ export function Game({ g, run, leave, mySeats, online, msg, setMsg }: {
         {input}{Btn('Invertir', () => tx.invest(g, company, amount))}{Btn('Retirar', () => tx.divest(g, company, amount))}
       </div>
     </>,
-    'Casino': <><p>{here.type === 'casino' ? 'Apuesta de $100 a $2.500.' : 'Solo disponible en una casilla de Casino.'}</p>
+    'Casino': <><p>Apuesta de $100 a $2.500, una vez por turno. Probabilidad actual: {tx.casinoTier(amount) ? `${Math.round(tx.winChance(g, tx.casinoTier(amount)!.probability) * 100)}%` : '—'}</p>
       <div className="row">{input}<button onClick={() => {
         const r = tx.placeBet(g, amount, Math.random);
         run(r);
@@ -138,22 +146,22 @@ export function Game({ g, run, leave, mySeats, online, msg, setMsg }: {
   // Aviso privado: solo en el turno del dueño.
   const sale = myTurn && p.lastSale?.round === g.round ? p.lastSale : null;
   const sold = sale ? `Se vendió tu ${sale.companyId}: recibes ${money(sale.amount)} (${sale.gain >= 0 ? 'ganaste' : 'perdiste'} ${money(Math.abs(sale.gain))})` : '';
-  const news = sold || p.history.at(-1)?.round === g.round ? p.history.at(-1)!.description : '';
+  const news = sold || (p.history.at(-1)?.round === g.round ? p.history.at(-1)!.description : '');
 
   return (
     <div className="game">
-      <Board g={g} playerId={id} colorOf={color} focus={focus} onInfo={setMsg} onMoving={setMoving} />
-      <Hud g={g} playerId={id} color={color(id)} muted={muted}
+      <Board g={g} playerId={id} colorOf={color} focus={focus} onMoving={setMoving} />
+      <Hud g={g} playerId={id} color={color(id)} own={own} ownColor={color(own)} muted={muted}
         onMute={() => { keep('monopoly-muted', !muted); setMuted(!muted); }} onCenter={() => setFocus(focus + 1)}
-        onColor={(c) => { const next = { ...colors, [viewer]: c }; keep('monopoly-colors', next); setColors(next); }} onNew={leave} />
+        onColor={(c) => { const next = { ...colors, [own]: c }; keep('monopoly-colors', next); setColors(next); }} onNew={leave} />
       {(msg || news) && <p role="status" className="toast" onClick={() => setMsg('')}>{msg || news}</p>}
       {panel === 'Títulos' && <Properties g={g} viewer={viewer} colorOf={color} close={() => setPanel('')}
         privateSeats={online ? mySeats.filter((x) => !g.players[x]!.isBot) : g.turnOrder}
         finance={<>
           <p>Score {me.creditScore} · límite {money(tx.creditLimit(me.creditScore))} · interés {Math.round(tx.interestRate(me.creditScore) * 100)}%</p>
-          {myTurn && <div className="row">{input}{Btn('Pedir préstamo', () => tx.takeLoan(g, amount))}</div>}
-          {myTurn && me.loans.filter((l) => l.remainingBalance > 0).map((l) => <div className="row" key={l.loanId}>
-            Debes {money(l.remainingBalance)} (vuelta {l.dueLap}){Btn('Abonar', () => tx.repayLoan(g, l.loanId, Math.min(amount, l.remainingBalance)))}</div>)}
+          {mySeats.includes(viewer) && <div className="row">{input}{myTurn && Btn('Pedir préstamo', () => tx.takeLoan(g, amount))}</div>}
+          {mySeats.includes(viewer) && me.loans.filter((l) => l.remainingBalance > 0).map((l) => <div className="row" key={l.loanId}>
+            Debes {money(l.remainingBalance)} (vuelta {l.dueLap}){Btn('Abonar', () => tx.repayLoan(g, l.loanId, Math.min(amount, l.remainingBalance), viewer))}</div>)}
         </>} />}
       {forSale && later !== offer && !g.rentDue && !panel && !moving && !g.activeCards?.length && <BuyModal id={here.propertyId!}
         buy={() => run(tx.buyProperty(g))} reject={() => { setRejected(offer); run(tx.declineProperty(g)); }} close={() => setLater(offer)} />}
@@ -165,6 +173,7 @@ export function Game({ g, run, leave, mySeats, online, msg, setMsg }: {
       {g.activeCards?.[0] && !moving && <EventCard key={g.activeCards[0].id} card={g.activeCards[0]}
         canClose={mySeats.includes(g.activeCards[0].playerId) && !g.players[g.activeCards[0].playerId]!.isBot}
         close={() => run(dismissCard(g))} />}
+      <MoneyFlow g={g} color={color} moving={moving} />
       <Dock actions={actions} />
     </div>
   );

@@ -23,7 +23,7 @@ export function PublicBanner({ g, moving, watching, color }: { g: GameState; mov
   return (
     <aside className="public" aria-live="polite">
       {thinking && <p className="thinking">{current.name} {thinking}</p>}
-      {shown && !moving && event && event.type !== 'card' && (
+      {shown && !moving && event && !['card', 'pay', 'trade', 'casino'].includes(event.type) && (
         <button className={`notice ${event.type}`} style={{ borderLeftColor: color(event.playerId) }} onClick={() => setShown(false)}>
           <small>{g.players[event.playerId]!.name}</small>
           <b>{event.title}</b>

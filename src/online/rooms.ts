@@ -59,6 +59,8 @@ export function startGame(db: RoomAdapter, code: string, rng: Rng): Promise<bool
 export const controlled = (room: Room, uid: string): string[] =>
   room.seats.flatMap((s, i) => ((s.uid === uid && !s.away) || ((s.bot || s.away) && room.hostUid === uid) ? [`p${i}`] : []));
 
+const owed = (g: GameState, id: string) => g.players[id]!.loans.reduce((t, l) => t + l.remainingBalance, 0);
+
 /** Sube un estado nuevo solo si nadie movió antes y a este dispositivo le corresponde. */
 export function submit(db: RoomAdapter, code: string, baseVersion: number, next: GameState): Promise<boolean> {
   return db.transact(code, (room) => {
@@ -67,7 +69,7 @@ export function submit(db: RoomAdapter, code: string, baseVersion: number, next:
     const mine = controlled(room, db.uid());
     const answers = Object.values(old.agreements).some((a) =>
       a.status === 'proposed' && mine.includes(a.counterpartyId) && next.agreements[a.id]?.status !== 'proposed');
-    if (!mine.includes(currentPlayerId(old)) && !answers) return undefined;
+    if (!mine.includes(currentPlayerId(old)) && !answers && !mine.some((id) => owed(next, id) < owed(old, id))) return undefined;
     return { ...room, state: JSON.stringify(next), version: room.version + 1 };
   });
 }

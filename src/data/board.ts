@@ -30,7 +30,7 @@ CN|#6366F1|i|400|Shenzhen:880,Pekín:910,Shanghái:940
 US|#BE123C|c|400|Chicago:960,Los Ángeles:990,Nueva York:1020
 CH|#CBD5E1|c|450|Ginebra:1080,Zúrich:1140
 JP|#EAB308|i|500|Kioto:1200,Tokio:1280`.split('\n').filter(Boolean).map((line) => line.split('|'));
-export const GROUP_COLOR: Readonly<Record<string, string>> = Object.fromEntries(GROUPS.map((g) => [g[0]!, g[1]!]));
+export const GROUP_COLOR: Readonly<Record<string, string>> = Object.fromEntries([...GROUPS.map((g) => [g[0]!, g[1]!]), ['TR', '#94a3b8']]);
 const SECTORS: Record<string, Sector> = { r: 'residential', c: 'commercial', i: 'industrial' };
 const CITIES = GROUPS.flatMap(([code, , sector, cost, list]) =>
   list!.split(',').map((item) => {
@@ -50,16 +50,29 @@ const LABELS: Record<string, [SquareType, string, number?]> = {
 const squares: Square[] = [];
 const properties: PropertyDefinition[] = [];
 
-[...LAYOUT].forEach((code, position) => {
+const FULL = [...LAYOUT].flatMap((c, i) => (i < 60 && [3, 8, 13, 18].includes(i % 20) ? [c, 'T'] : [c]));
+const TRANSPORTS = ['🚆 Tren Norte', '🚌 Bus Central', '✈ Aeropuerto El Dorado', '🚆 Tren Sur', '🚌 Bus Norte', '✈ Aeropuerto Barajas',
+  '🚆 Tren Este', '🚌 Bus Sur', '✈ Aeropuerto Heathrow', '🚆 Tren Oeste', '🚌 Bus Express', '✈ Aeropuerto Narita'];
+let cities = 0, transports = 0;
+
+FULL.forEach((code, position) => {
+  if (code === 'T') {
+    const n = transports++;
+    const def: PropertyDefinition = { id: `tr-${n + 1}`, name: TRANSPORTS[n]!, boardPosition: position, sector: 'transport', groupId: 'TR',
+      price: 300, mortgageValue: 150, buildingCost: 0, rentByLevel: TRANSPORTS.map((_, i) => 40 * (i + 1)) };
+    properties.push(def);
+    squares.push({ position, type: 'property', name: def.name, propertyId: def.id });
+    return;
+  }
   if (code !== 'P') {
     const [type, name, taxAmount] = LABELS[code]!;
     squares.push({ position, type, name, ...(taxAmount ? { taxAmount } : {}) });
     return;
   }
-  const city = CITIES[properties.length]!;
+  const city = CITIES[cities++]!;
   const base = Math.round(city.price * 0.08);
   const def: PropertyDefinition = {
-    id: `prop-${String(properties.length + 1).padStart(2, '0')}`,
+    id: `prop-${String(cities).padStart(2, '0')}`,
     name: city.name, boardPosition: position, sector: city.sector, groupId: city.code,
     price: city.price, mortgageValue: city.price / 2, buildingCost: city.cost,
     rentByLevel: [...[1, 4, 10, 18, 28, 40, 55].map((m) => base * m), Math.round((10000 * city.price) / 1280)], // 6 = 2 hoteles, 7 = Penthouse

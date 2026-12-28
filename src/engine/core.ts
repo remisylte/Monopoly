@@ -36,8 +36,13 @@ export function returnCard(s: GameState, cardId: string): void {
   s.decks[cardId.startsWith('ch-') ? 'chance' : 'community'].push(cardId);
 }
 
+export function logMove(s: GameState, from: PlayerId | null, to: PlayerId | null, amount: number | null, label: string): void {
+  s.moveSeq = (s.moveSeq ?? 0) + 1;
+  s.moves = [...(s.moves ?? []), { id: s.moveSeq, from, to, amount, label }].slice(-30);
+}
+
 /** Cobro obligatorio sobre un borrador: paga o deja la deuda pendiente. */
-export function charge(s: GameState, debtorId: PlayerId, creditorId: PlayerId | null, amount: number): void {
+export function charge(s: GameState, debtorId: PlayerId, creditorId: PlayerId | null, amount: number, label = 'Pago'): void {
   if (amount <= 0) return;
   const debtor = s.players[debtorId]!;
   if (debtor.digitalBalance < amount) {
@@ -46,6 +51,7 @@ export function charge(s: GameState, debtorId: PlayerId, creditorId: PlayerId | 
   }
   debtor.digitalBalance -= amount;
   if (creditorId) s.players[creditorId]!.digitalBalance += amount;
+  logMove(s, debtorId, creditorId, amount, label);
 }
 
 export const PENTHOUSE = 7;

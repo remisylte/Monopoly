@@ -5,7 +5,7 @@ import {
 import { checkWinner } from './endGame';
 import { publish } from './public';
 import { BOARD, PROPERTIES, PROPERTY_BY_ID } from '../data/board';
-import { addRecord, changeScore, currentPlayerId, fail, isAmount, isBlocked, returnCard, update, buildStepCost, resaleValue, type Result, type Rng } from './core';
+import { logMove, addRecord, changeScore, currentPlayerId, fail, isAmount, isBlocked, returnCard, update, buildStepCost, resaleValue, type Result, type Rng } from './core';
 
 const me = (s: GameState) => s.players[currentPlayerId(s)]!;
 const inDebt = (s: GameState) => s.pendingPayments.some((d) => d.debtorId === currentPlayerId(s));
@@ -45,10 +45,9 @@ export function takeLoan(state: GameState, amount: number): Result {
   });
 }
 
-export function repayLoan(state: GameState, loanId: string, amount: number): Result {
+export function repayLoan(state: GameState, loanId: string, amount: number, who?: PlayerId): Result {
   return update(state, (s) => {
-    if (isBlocked(s)) return 'PENDING_PAYMENT';
-    const p = me(s);
+    const p = who ? s.players[who]! : me(s);
     const loan = p.loans.find((l) => l.loanId === loanId);
     if (!loan || loan.status === 'paid') return 'LOAN_NOT_FOUND';
     if (!isAmount(amount) || amount > loan.remainingBalance) return 'INVALID_AMOUNT';
@@ -109,6 +108,7 @@ export function payInstallment(state: GameState, agreementId: string, amount: nu
     debtor.digitalBalance -= amount;
     s.players[creditorId]!.digitalBalance += amount;
     plan.remainingBalance -= amount;
+    logMove(s, debtor.id, creditorId, amount, 'Cuota');
     if (plan.remainingBalance === 0) a.status = 'completed';
   });
 }
@@ -161,6 +161,7 @@ export function build(state: GameState, id: PropertyId): Result {
     const prop = s.properties[id];
     const def = PROPERTY_BY_ID[id];
     if (isBlocked(s)) return 'PENDING_PAYMENT';
+    if (def?.groupId === 'TR') return 'NO_BUILD';
     if (!prop || !def || prop.ownerId !== p.id) return 'NOT_OWNER';
     if (group(id).some((g) => s.properties[g.id]!.ownerId !== p.id || s.properties[g.id]!.isMortgaged)) return 'INCOMPLETE_GROUP';
     if (prop.buildingLevel >= def.rentByLevel.length - 1) return 'MAX_LEVEL';
@@ -214,6 +215,7 @@ export function settleDebt(state: GameState): Result {
     me(s).digitalBalance -= debt.amount;
     if (debt.creditorId) s.players[debt.creditorId]!.digitalBalance += debt.amount;
     s.pendingPayments.splice(i, 1);
+    logMove(s, debt.debtorId, debt.creditorId, debt.amount, 'Deuda pagada');
   });
 }
 
@@ -311,16 +313,60 @@ export function placeBet(state: GameState, amount: number, rng: Rng): Result {
   return update(state, (s) => {
     const p = me(s);
     if (isBlocked(s)) return 'PENDING_PAYMENT';
-    if (s.phase === 'roll' || BOARD[p.position]!.type !== 'casino') return 'CASINO_NOT_AVAILABLE';
     if (s.casinoUsedThisTurn) return 'ALREADY_BET';
     const tier = casinoTier(amount);
     if (!tier || !isAmount(amount)) return 'INVALID_AMOUNT';
     if (amount > p.digitalBalance) return 'INSUFFICIENT_FUNDS';
     p.digitalBalance -= amount;
-    const won = rng() < tier.probability;
+    const won = rng() < winChance(s, tier.probability);
     if (won) p.digitalBalance += Math.floor(amount * tier.multiplier);
+    logMove(s, won ? null : p.id, won ? p.id : null, null, won ? 'Casino: ganó' : 'Casino: perdió');
     publish(s, p.id, 'casino', 'Apostó en el Casino', won ? '🎉 Ganó' : 'Perdió');
     s.casinoUsedThisTurn = true;
+  });
+}
+
+/** +10% en casilla de Casino; +5% por cada $1,000 de deuda (máx. +20%). Tope 75%. */
+export function winChance(s: GameState, base: number): number {
+  const p = me(s);
+  const debt = p.loans.reduce((t, l) => t + l.remainingBalance, 0) +
+    s.pendingPayments.filter((d) => d.debtorId === p.id).reduce((t, d) => t + d.amount, 0);
+  const square = BOARD[p.position]!.type === 'casino' ? 0.1 : 0;
+  return Math.min(0.75, base + square + Math.min(0.2, Math.floor(debt / 1000) * 0.05));
+}
+
+// ---------- Deudas con el banco ----------
+export function forgiveDebt(state: GameState): Result {
+  return update(state, (s) => {
+    const p = me(s);
+    const c = p.heldCards.findIndex((x) => x.type === 'debtForgiveness');
+    if (c < 0) return 'CARD_NOT_USABLE';
+    const due = s.pendingPayments.find((d) => d.debtorId === p.id && !d.creditorId);
+    const loan = p.loans.find((l) => l.remainingBalance > 0);
+    if (due) {
+      due.amount -= Math.min(due.amount, RULES.DEBT_FORGIVENESS_CAP);
+      s.pendingPayments = s.pendingPayments.filter((d) => d.amount > 0);
+    } else if (loan) {
+      loan.remainingBalance -= Math.min(loan.remainingBalance, RULES.DEBT_FORGIVENESS_CAP);
+      if (!loan.remainingBalance) loan.status = 'paid';
+    } else return 'NO_DEBT';
+    returnCard(s, p.heldCards.splice(c, 1)[0]!.cardId);
+  });
+}
+
+/** Remontada: una vez por partida, $5,000 si tienes menos de $500 y deudas con el banco. */
+export const canRescue = (s: GameState): boolean => {
+  const p = me(s);
+  return !p.rescued && !p.isBankrupt && p.digitalBalance < 500 &&
+    (p.loans.some((l) => l.remainingBalance > 0) || s.pendingPayments.some((d) => d.debtorId === p.id && !d.creditorId));
+};
+export function rescue(state: GameState): Result {
+  return update(state, (s) => {
+    if (!canRescue(s)) return 'NOT_ELIGIBLE';
+    me(s).rescued = true;
+    me(s).digitalBalance += 5000;
+    logMove(s, null, me(s).id, 5000, 'Rescate');
+    publish(s, me(s).id, 'pay', `🛟 ${me(s).name} recibió un rescate de $5000`);
   });
 }
 
@@ -424,5 +470,11 @@ export function respondTrade(state: GameState, id: string, responderId: PlayerId
   if (!accept) return update(state, (s) => { s.agreements[id]!.status = 'rejected'; });
   const s = structuredClone(state);
   delete s.agreements[id];
-  return executeTrade(s, a);
+  const done = executeTrade(s, a);
+  if (done.ok) {
+    const net = a.offered.money - a.requested.money;
+    logMove(done.value, net < 0 ? responderId : a.proposerId, net < 0 ? a.proposerId : responderId, Math.abs(net) || null, 'Trato aceptado');
+  }
+  if (done.ok) publish(done.value, responderId, 'trade', `🤝 ${done.value.players[responderId]!.name} aceptó el trato de ${done.value.players[a.proposerId]!.name}`);
+  return done;
 }

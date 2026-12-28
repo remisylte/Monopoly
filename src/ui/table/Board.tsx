@@ -9,15 +9,15 @@ import { CenterTable } from './CenterTable';
 
 /** Anillo de 83: tres lados con 19 casillas y el de Tokio → Salida con 22, algo más bajas. */
 const cell = (i: number): [number, number] =>
-  i <= 20 ? [21, 21 - i] : i <= 40 ? [41 - i, 1] : [1, i - 39];
-const LAST_CORNER = 60;
+  i <= 24 ? [25, 25 - i] : i <= 48 ? [49 - i, 1] : [1, i - 47];
+const LAST_CORNER = 72;
 const clamp = (n: number) => Math.min(84, Math.max(30, Math.round(n)));
 const TILT = 22;
 const DEPTH = 1400;
 const DESKTOP = '(min-width:1024px)';
 
-export function Board({ g, playerId, colorOf, focus, onInfo, onMoving }: {
-  g: GameState; playerId: string; colorOf: (id: string) => string; focus: number; onInfo: (text: string) => void; onMoving: (moving: boolean) => void;
+export function Board({ g, playerId, colorOf, focus, onMoving }: {
+  g: GameState; playerId: string; colorOf: (id: string) => string; focus: number; onMoving: (moving: boolean) => void;
 }) {
   const [zoom, setZoom] = useState(48);
   const [desktop, setDesktop] = useState(() => matchMedia(DESKTOP).matches);
@@ -27,6 +27,7 @@ export function Board({ g, playerId, colorOf, focus, onInfo, onMoving }: {
   const { walk, release } = useCamera(g, desktop, box, layer, onMoving);
   const shownAt = (x: string) => (walk?.player === x ? walk.at : g.players[x]!.position);
   const pinch = useRef(0);
+  const [open, setOpen] = useState<number | null>(null);
   const [tip, setTip] = useState<{ i: number; x: number; y: number } | null>(null);
   const position = g.players[playerId]!.position;
   const rollId = g.lastRoll?.rollId;
@@ -42,7 +43,7 @@ export function Board({ g, playerId, colorOf, focus, onInfo, onMoving }: {
   }, []);
 
   // Escritorio: medir la proyección inclinada para que entren los 4 lados.
-  const side = 21 * size + 20 * 2 + 24;
+  const side = 25 * size + 24 * 2 + 24;
   const sin = Math.sin((TILT * Math.PI) / 180);
   const cos = Math.cos((TILT * Math.PI) / 180);
   const near = DEPTH / (DEPTH - (side / 2) * sin);
@@ -66,18 +67,11 @@ export function Board({ g, playerId, colorOf, focus, onInfo, onMoving }: {
   const distance = (t: { [i: number]: { clientX: number; clientY: number } }) =>
     Math.hypot(t[0]!.clientX - t[1]!.clientX, t[0]!.clientY - t[1]!.clientY);
 
-  const info = (i: number) => {
-    const s = BOARD[i]!;
-    const d = s.propertyId ? PROPERTY_BY_ID[s.propertyId] : undefined;
-    const owner = d && g.players[g.properties[d.id]!.ownerId ?? '']?.name;
-    onInfo(s.name + (d ? ` · precio $${d.price} · hipoteca $${d.mortgageValue} · edificio $${d.buildingCost} · rentas ${d.rentByLevel.join(' / ')} · dueño: ${owner ?? 'banco'}` : ''));
-  };
-
   const tile = (s: (typeof BOARD)[number], style: object) => {
     const state = s.propertyId ? g.properties[s.propertyId] : undefined;
     return (
                 <Tile key={s.position} square={s} state={state} size={size} style={style}
-                  owner={state?.ownerId ? colorOf(state.ownerId) : undefined} active={s.position === shownAt(playerId)} onClick={() => info(s.position)}
+                  owner={state?.ownerId ? colorOf(state.ownerId) : undefined} active={s.position === shownAt(playerId)} reach={g.phase === 'roll' && (s.position - position + BOARD.length) % BOARD.length >= 2 && (s.position - position + BOARD.length) % BOARD.length <= 24} onClick={() => setOpen(s.position)}
                   onHover={desktop ? (e) => setTip(e ? { i: s.position, x: e.clientX, y: e.clientY } : null) : undefined}
                   pieces={g.turnOrder.filter((x) => !g.players[x]!.isBankrupt && shownAt(x) === s.position)
                     .map((x) => ({ id: x, token: g.players[x]!.tokenId, color: colorOf(x), hop: walk?.player === x }))} />
@@ -91,6 +85,16 @@ export function Board({ g, playerId, colorOf, focus, onInfo, onMoving }: {
         {!desktop && <><button aria-label="Alejar" onClick={() => { release(); setZoom(clamp(zoom - 12)); }}>−</button>
         <button aria-label="Acercar" onClick={() => { release(); setZoom(clamp(zoom + 12)); }}>+</button></>}
       </div>
+      {open !== null && (() => {
+        const sq = BOARD[open]!;
+        const st = sq.propertyId ? g.properties[sq.propertyId] : undefined;
+        return <div className="overlay buy" onClick={() => setOpen(null)}><div>
+          {st ? <><TitleCard id={st.propertyId} level={st.buildingLevel} />
+            <p><b>${PROPERTY_BY_ID[st.propertyId]!.price} · {st.ownerId ? `Ocupada por ${g.players[st.ownerId]!.name}` : 'Disponible'}{st.isMortgaged && ' · hipotecada'}</b></p></>
+            : <article className="title-card"><header><b>{sq.name}</b></header><p>{sq.type === 'market' ? 'Al caer, tus inversiones se duplican.' : sq.type === 'casino' ? 'Al caer, +10% de probabilidad al apostar.' : sq.taxAmount ? `Pagas $${sq.taxAmount} al banco.` : 'Casilla especial: no se compra.'}</p></article>}
+          <button className="main">Cerrar</button>
+        </div></div>;
+      })()}
       {tip && (() => {
         const square = BOARD[tip.i]!;
         const st = square.propertyId ? g.properties[square.propertyId] : undefined;
@@ -110,7 +114,7 @@ export function Board({ g, playerId, colorOf, focus, onInfo, onMoving }: {
         }}>
         <div className="cam" ref={layer}><div className="fit" style={desktop ? { width: side, height: side, marginLeft: -side / 2, marginTop: -side / 2,
           transform: `translateY(${(-(top + bottom) / 2) * scale}px) scale(${scale})` } : undefined}>
-          <div className="board" style={{ gridTemplate: `repeat(21,${size}px)/repeat(21,${size}px)`, fontSize: size / 5 }}>
+          <div className="board" style={{ gridTemplate: `repeat(25,${size}px)/repeat(25,${size}px)`, fontSize: size / 5 }}>
             {BOARD.slice(0, LAST_CORNER + 1).map((s) => {
               const [row, column] = cell(s.position);
               return tile(s, { gridRow: row, gridColumn: column });

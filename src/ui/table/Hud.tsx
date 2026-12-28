@@ -1,10 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { RULES, type GameState } from '../../types/game';
 import { Token } from '../tokens';
 import { Guide } from './Guide';
 
 const EVENT = { boom: 'Auge Económico', crisis: 'Crisis Financiera', techInnovation: 'Innovación Tecnológica' };
 const PALETTE = ['#e5484d', '#3b82f6', '#22a06b', '#d97706', '#A370F7', '#00FFFF'];
+
+function Delta({ value }: { value: number }) {
+  const last = useRef(value);
+  const [d, setD] = useState(0);
+  useEffect(() => { if (value !== last.current) { setD(value - last.current); last.current = value; } }, [value]);
+  return d ? <b key={value} className={`delta ${d > 0 ? 'up' : 'down'}`}>{d > 0 ? '+' : '−'}${Math.abs(d)} 💵</b> : null;
+}
 
 /** Informativo: al llegar a 0 no pasa nada. */
 function Timer({ playerId, rolling }: { playerId: string; rolling: boolean }) {
@@ -14,20 +21,22 @@ function Timer({ playerId, rolling }: { playerId: string; rolling: boolean }) {
   return <div className="timer">⏳ {left} s</div>;
 }
 
-export function Hud({ g, playerId, color, muted, onMute, onCenter, onColor, onNew }: {
-  g: GameState; playerId: string; color: string; muted: boolean;
+export function Hud({ g, playerId, color, own, ownColor, muted, onMute, onCenter, onColor, onNew }: {
+  g: GameState; playerId: string; color: string; own: string; ownColor: string; muted: boolean;
   onMute: () => void; onCenter: () => void; onColor: (c: string) => void; onNew: () => void;
 }) {
   const [menu, setMenu] = useState(false);
   const [sure, setSure] = useState(false);
   const p = g.players[playerId]!;
+  const mine = g.players[own]!;
   return (
     <>
       <div className="hud-tl">
-        <div className="card" style={{ borderColor: color }}>
-          <Token id={p.tokenId} color={color} size={34} />
-          <div><b>{p.name}</b><span className="money">${p.digitalBalance.toLocaleString('es')}</span></div>
+        <div className="card" style={{ borderColor: ownColor }}>
+          <Token id={mine.tokenId} color={ownColor} size={34} />
+          <div><b>{mine.name}</b><span className="money">${mine.digitalBalance.toLocaleString('es')}</span><Delta key={own} value={mine.digitalBalance} /></div>
         </div>
+        <span className="turn" style={{ borderColor: color }}>Turno de {p.name}</span>
         <Timer playerId={playerId} rolling={g.phase === 'roll'} />
       </div>
       <div className="hud-tr">

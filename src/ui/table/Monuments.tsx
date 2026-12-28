@@ -23,16 +23,16 @@ const ART: Record<string, [string, string]> = {
 /** Cuatro huecos de 3 casillas por lado, en el mismo orden que los países. */
 const PLACES = Object.keys(ART).map((code) => {
   const at = PROPERTIES.find((p) => p.groupId === code)!.boardPosition;
-  const side = at < 20 ? 0 : at < 40 ? 1 : at < 60 ? 2 : 3;
+  const side = at < 24 ? 0 : at < 48 ? 1 : at < 72 ? 2 : 3;
   return { code, side, at };
 });
 
 function area(side: number, order: number): object {
-  const along = side < 2 ? 16 - order * 4 : 4 + order * 4; // abajo e izquierda corren al revés
+  const along = side < 2 ? 19 - order * 5 : 4 + order * 5; // abajo e izquierda corren al revés
   const span = `${along} / span 3`;
-  if (side === 0) return { gridRow: '19 / span 2', gridColumn: span };
+  if (side === 0) return { gridRow: '23 / span 2', gridColumn: span };
   if (side === 2) return { gridRow: '2 / span 2', gridColumn: span };
-  return { gridColumn: side === 1 ? '2 / span 2' : '19 / span 2', gridRow: span };
+  return { gridColumn: side === 1 ? '2 / span 2' : '23 / span 2', gridRow: span };
 }
 
 export function Monuments({ active }: { active?: string }) {
@@ -41,7 +41,7 @@ export function Monuments({ active }: { active?: string }) {
       const [name, d] = ART[code]!;
       const order = PLACES.filter((p) => p.side === side).findIndex((p) => p.code === code);
       return (
-        <div key={code} className={`mon${active === code ? ' on' : ''}`} style={{ ...area(side, order), '--c': GROUP_COLOR[code] }} aria-label={name}>
+        <div key={code} className={`mon${active === code ? ' on' : ''}`} style={{ ...area(side, order), '--c': GROUP_COLOR[code] } as object} aria-label={name}>
           <i className="halo" /><i className="ground" />
           <div className="mon-stand"><div className="mon-figure">
             {[0, 1, 2, 3, 4].map((i) => (

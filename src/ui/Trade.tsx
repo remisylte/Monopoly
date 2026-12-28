@@ -3,6 +3,7 @@ import { COMPANIES, type CompanyId, type GameState, type TradeBundle } from '../
 import { PROPERTY_BY_ID } from '../data/board';
 import { CARD_BY_ID } from '../data/cards';
 import { currentPlayerId, type Result } from '../engine/core';
+import { HeldMini, Mini, PropCard } from './table/Mini';
 import * as tx from '../engine/transactionEngine';
 
 const empty = (): TradeBundle => ({ money: 0, propertyIds: [], shares: [], cardIds: [] });
@@ -13,15 +14,14 @@ const Num = ({ label, value, set }: { label: string; value: number; set: (n: num
 
 function Side({ g, owner, b, set, hide }: { g: GameState; owner: string; b: TradeBundle; set: (b: TradeBundle) => void; hide?: boolean }) {
   const p = g.players[owner]!;
-  const items = (ids: string[], key: 'propertyIds' | 'cardIds', label: (x: string) => string) => ids.map((x) => (
-    <label className="row" key={x}><input type="checkbox" checked={b[key].includes(x)} onChange={() => set({ ...b, [key]: toggle(b[key], x) })} />{label(x)}</label>
-  ));
   return (
     <fieldset>
       <legend>Entrega {p.name}</legend>
       <Num label="Saldo" value={b.money} set={(money) => set({ ...b, money })} />
-      {items(p.properties, 'propertyIds', (x) => PROPERTY_BY_ID[x]!.name)}
-      {!hide && items(p.heldCards.map((c) => c.cardId), 'cardIds', (x) => CARD_BY_ID[x]!.text)}
+      <div className="cards">
+        {p.properties.map((x) => <PropCard key={x} g={g} id={x} on={b.propertyIds.includes(x)} onClick={() => set({ ...b, propertyIds: toggle(b.propertyIds, x) })} />)}
+        {!hide && p.heldCards.map(({ cardId: x }) => <HeldMini key={x} id={x} on={b.cardIds.includes(x)} onClick={() => set({ ...b, cardIds: toggle(b.cardIds, x) })} />)}
+      </div>
       {(Object.keys(COMPANIES) as CompanyId[]).filter((c) => p.investments.some((i) => i.companyId === c)).map((c) => (
         <Num key={c} label={`Acciones ${c}`} value={b.shares.find((s) => s.companyId === c)?.amountInvested ?? 0}
           set={(n) => set({ ...b, shares: [...b.shares.filter((s) => s.companyId !== c), ...(n ? [{ companyId: c, amountInvested: n }] : [])] })} />
@@ -61,7 +61,15 @@ export function Trade({ g, run, seats, online, viewOnly }: Props) {
         <div className="msg" key={a.id}>
           <b>{g.players[a.counterpartyId]!.name}</b>, {g.players[a.proposerId]!.name} propone:
           {[a.offered, a.requested].map((b, i) => (
-            <p key={i}>{i ? 'Pide' : 'Ofrece'}: ${b.money} {[...b.propertyIds.map((x) => PROPERTY_BY_ID[x]!.name), ...b.cardIds.map((x) => CARD_BY_ID[x]!.text), ...b.shares.map((s) => `${s.companyId} $${s.amountInvested}`)].join(', ')}</p>
+            <div key={i}>
+              <p>{i ? '⬅ Tú entregas' : '➡ Recibes'}</p>
+              <div className="cards">
+                {b.money > 0 && <Mini color="#22c55e" icon="💵" title={`$${b.money}`} />}
+                {b.propertyIds.map((x) => <PropCard key={x} g={g} id={x} />)}
+                {b.cardIds.map((x) => <HeldMini key={x} id={x} />)}
+                {b.shares.map((s) => <Mini key={s.companyId} color="#A370F7" icon="📈" title={s.companyId}><small>${s.amountInvested}</small></Mini>)}
+              </div>
+            </div>
           ))}
           {a.installments && <p>Además pagarías ${a.installments.totalAmount} en cuotas hasta tu vuelta {a.installments.dueLap}.</p>}
           {a.rentDiscounts.map((d, i) => <p key={i}>Descuento de renta {d.rate * 100}% por {d.lapsRemaining} vueltas.</p>)}
