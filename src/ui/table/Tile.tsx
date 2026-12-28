@@ -10,7 +10,7 @@ const LABEL: Record<string, string> = {
 export interface Piece { id: string; token?: string; color: string; hop?: boolean }
 
 export function Tile({ square, state, owner, pieces, active, reach, size, style, onClick, onHover }: {
-  square: Square; state?: PropertyState; owner?: string; pieces: Piece[]; active: boolean; reach: boolean; size: number;
+  square: Square; state?: PropertyState; owner?: string; pieces: Piece[]; active: boolean; reach: number; size: number;
   style: object; onClick: () => void; onHover?: (e: { clientX: number; clientY: number } | null) => void;
 }) {
   const def = square.propertyId ? PROPERTY_BY_ID[square.propertyId] : undefined;
@@ -26,6 +26,7 @@ export function Tile({ square, state, owner, pieces, active, reach, size, style,
         {ICONS[square.type]}
         <span className="name">{square.type === 'tax' ? `-$${square.taxAmount}` : LABEL[square.type]}</span>
       </>}
+      {!!reach && <em className={`steps ${square.position <= 24 ? 'b' : square.position <= 48 ? 'l' : square.position <= 72 ? 't' : 'r'}`}>{reach}</em>}
       <span className="pieces" data-n={pieces.length}>{pieces.map((x) => <Piece3D key={x.id} token={x.token} color={x.color} hop={x.hop} />)}</span>
     </div>
   );

@@ -16,8 +16,8 @@ const TILT = 22;
 const DEPTH = 1400;
 const DESKTOP = '(min-width:1024px)';
 
-export function Board({ g, playerId, colorOf, focus, onMoving }: {
-  g: GameState; playerId: string; colorOf: (id: string) => string; focus: number; onMoving: (moving: boolean) => void;
+export function Board({ g, playerId, colorOf, focus, onMoving, myTurn }: {
+  g: GameState; playerId: string; colorOf: (id: string) => string; focus: number; onMoving: (moving: boolean) => void; myTurn: boolean;
 }) {
   const [zoom, setZoom] = useState(48);
   const [desktop, setDesktop] = useState(() => matchMedia(DESKTOP).matches);
@@ -43,7 +43,7 @@ export function Board({ g, playerId, colorOf, focus, onMoving }: {
   }, []);
 
   // Escritorio: medir la proyección inclinada para que entren los 4 lados.
-  const side = 25 * size + 24 * 2 + 24;
+  const side = 25 * size + 24 * 2 + 64;
   const sin = Math.sin((TILT * Math.PI) / 180);
   const cos = Math.cos((TILT * Math.PI) / 180);
   const near = DEPTH / (DEPTH - (side / 2) * sin);
@@ -67,11 +67,19 @@ export function Board({ g, playerId, colorOf, focus, onMoving }: {
   const distance = (t: { [i: number]: { clientX: number; clientY: number } }) =>
     Math.hypot(t[0]!.clientX - t[1]!.clientX, t[0]!.clientY - t[1]!.clientY);
 
+  // Solo en tu turno y antes de tirar. En la cárcel (intentos 1 y 2) solo te mueven los dobles: pares.
+  const stepsTo = (to: number) => {
+    const me = g.players[playerId]!;
+    const n = (to - position + BOARD.length) % BOARD.length;
+    if (!myTurn || g.phase !== 'roll' || me.isBankrupt || n < 2 || n > 24) return 0;
+    return me.inJail && me.jailTurns < 2 && n % 2 ? 0 : n;
+  };
+
   const tile = (s: (typeof BOARD)[number], style: object) => {
     const state = s.propertyId ? g.properties[s.propertyId] : undefined;
     return (
                 <Tile key={s.position} square={s} state={state} size={size} style={style}
-                  owner={state?.ownerId ? colorOf(state.ownerId) : undefined} active={s.position === shownAt(playerId)} reach={g.phase === 'roll' && (s.position - position + BOARD.length) % BOARD.length >= 2 && (s.position - position + BOARD.length) % BOARD.length <= 24} onClick={() => setOpen(s.position)}
+                  owner={state?.ownerId ? colorOf(state.ownerId) : undefined} active={s.position === shownAt(playerId)} reach={stepsTo(s.position)} onClick={() => setOpen(s.position)}
                   onHover={desktop ? (e) => setTip(e ? { i: s.position, x: e.clientX, y: e.clientY } : null) : undefined}
                   pieces={g.turnOrder.filter((x) => !g.players[x]!.isBankrupt && shownAt(x) === s.position)
                     .map((x) => ({ id: x, token: g.players[x]!.tokenId, color: colorOf(x), hop: walk?.player === x }))} />

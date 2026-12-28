@@ -150,7 +150,7 @@ export function Game({ g, run, leave, mySeats, online, msg, setMsg }: {
 
   return (
     <div className="game">
-      <Board g={g} playerId={id} colorOf={color} focus={focus} onMoving={setMoving} />
+      <Board myTurn={myTurn} g={g} playerId={id} colorOf={color} focus={focus} onMoving={setMoving} />
       <Hud g={g} playerId={id} color={color(id)} own={own} ownColor={color(own)} muted={muted}
         onMute={() => { keep('monopoly-muted', !muted); setMuted(!muted); }} onCenter={() => setFocus(focus + 1)}
         onColor={(c) => { const next = { ...colors, [own]: c }; keep('monopoly-colors', next); setColors(next); }} onNew={leave} />
