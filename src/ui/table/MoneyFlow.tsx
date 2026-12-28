@@ -12,7 +12,7 @@ export function MoneyFlow({ g, color, moving }: { g: GameState; color: (id: stri
     if (fresh.length) setQueue((q) => [...q, ...fresh]);
   }, [g.moveSeq]);
   const move = moving ? undefined : queue[0];
-  const ms = queue.length > 3 ? 1500 : 1800;
+  const ms = queue.length > 3 ? 2200 : 2800;
   useEffect(() => {
     if (!move) return;
     const t = setTimeout(() => setQueue((q) => q.slice(1)), ms);
@@ -30,7 +30,7 @@ export function MoneyFlow({ g, color, moving }: { g: GameState; color: (id: stri
       {side(move.from)}
       <div className="path">
         <strong>{move.amount === null ? '💰' : `$${move.amount.toLocaleString('es')}`}</strong>
-        <div className="bills">{[0, 1, 2].map((i) => <i key={i} style={{ animationDelay: `${i * 0.18}s` }}>💵</i>)}</div>
+        <div className="bills">{[0, 1, 2].map((i) => <i key={i} style={{ animationDelay: `${i * 0.28}s` }}>💵</i>)}</div>
         <small>{move.label} ▶</small>
       </div>
       {side(move.to)}

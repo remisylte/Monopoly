@@ -1,3 +1,4 @@
+import { calculateRent } from '../../engine/rentAndDividends';
 import { useEffect, useRef, useState } from 'react';
 import type { GameState } from '../../types/game';
 import { BOARD, PROPERTY_BY_ID } from '../../data/board';
@@ -16,8 +17,8 @@ const TILT = 22;
 const DEPTH = 1400;
 const DESKTOP = '(min-width:1024px)';
 
-export function Board({ g, playerId, colorOf, focus, onMoving, myTurn }: {
-  g: GameState; playerId: string; colorOf: (id: string) => string; focus: number; onMoving: (moving: boolean) => void; myTurn: boolean;
+export function Board({ g, playerId, colorOf, focus, onMoving }: {
+  g: GameState; playerId: string; colorOf: (id: string) => string; focus: number; onMoving: (moving: boolean) => void;
 }) {
   const [zoom, setZoom] = useState(48);
   const [desktop, setDesktop] = useState(() => matchMedia(DESKTOP).matches);
@@ -67,11 +68,11 @@ export function Board({ g, playerId, colorOf, focus, onMoving, myTurn }: {
   const distance = (t: { [i: number]: { clientX: number; clientY: number } }) =>
     Math.hypot(t[0]!.clientX - t[1]!.clientX, t[0]!.clientY - t[1]!.clientY);
 
-  // Solo en tu turno y antes de tirar. En la cárcel (intentos 1 y 2) solo te mueven los dobles: pares.
+  // Del jugador en turno (todos los ven), antes de tirar. En la cárcel (intentos 1 y 2) solo te mueven los dobles: pares.
   const stepsTo = (to: number) => {
     const me = g.players[playerId]!;
     const n = (to - position + BOARD.length) % BOARD.length;
-    if (!myTurn || g.phase !== 'roll' || me.isBankrupt || n < 2 || n > 24) return 0;
+    if (g.phase !== 'roll' || me.isBankrupt || n < 2 || n > 24) return 0;
     return me.inJail && me.jailTurns < 2 && n % 2 ? 0 : n;
   };
 
@@ -109,7 +110,7 @@ export function Board({ g, playerId, colorOf, focus, onMoving, myTurn }: {
         return <div className="tip" style={{ left: tip.x > innerWidth - 280 ? tip.x - 262 : tip.x + 16, top: Math.max(8, Math.min(tip.y - 60, innerHeight - 440)) }}>
           {st ? <>
             <TitleCard id={st.propertyId} level={st.buildingLevel} />
-            <p>Renta actual: {st.isMortgaged ? 'hipotecada' : `$${PROPERTY_BY_ID[st.propertyId]!.rentByLevel[st.buildingLevel]}`} · {g.players[st.ownerId ?? '']?.name ?? 'banco'}</p>
+            <p>Renta actual: {st.isMortgaged ? 'hipotecada' : `$${calculateRent(g, st.propertyId, '')}`} · {g.players[st.ownerId ?? '']?.name ?? 'banco'}</p>
           </> : <p><b>{square.name}</b></p>}
         </div>;
       })()}

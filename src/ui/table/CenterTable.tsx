@@ -7,7 +7,7 @@ export function CenterTable({ g }: { g: GameState }) {
   const roll = g.lastRoll;
   return (
     <div className="center">
-      <div className="logo"><small>★ EDICIÓN MUNDIAL ★</small>MONOPOLY<b>83</b></div>
+      <div className="logo"><small>★ EDICIÓN MUNDIAL ★</small>RUINA<b>&amp; FORTUNA</b></div>
       <div className="decks">
         <div className="deck chance">{ICONS.chance}Suerte<small>{g.decks.chance.length}</small></div>
         <div className="deck community">{ICONS.community}Arca Comunal<small>{g.decks.community.length}</small></div>

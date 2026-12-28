@@ -19,7 +19,7 @@ export function Lobby({ adapter, code, room, join, back }: { adapter: rooms.Room
   );
   return (
     <main>
-      <h1>Monopoly en línea</h1>
+      <h1>Ruina &amp; Fortuna en línea</h1>
       <input placeholder="Tu alias" value={name} onChange={(e) => setName(e.target.value)} />
       <button className="main" onClick={async () => { try { const c = await rooms.createRoom(adapter, who, Math.random); c ? join(c) : setError('No se pudo crear la sala'); } catch (e) { console.error(e); setError('No se pudo crear la sala: revisa las reglas de Firebase'); } }}>Crear sala</button>
       <input placeholder="Código" value={typed} onChange={(e) => setTyped(e.target.value.toUpperCase())} />

@@ -32,7 +32,7 @@ function Setup({ start, goOnline, status }: { start: (g: GameState) => void } & 
   const edit = (i: number, patch: object) => set(list.map((p, j) => (j === i ? { ...p, ...patch } : p)));
   return (
     <main>
-      <h1>Monopoly 83</h1>
+      <h1>Ruina &amp; Fortuna</h1>
       <Guide />
       {goOnline && <div className="row"><button className="main" onClick={goOnline}>🌐 Jugar en línea</button></div>}
       {status && <p>{status}</p>}

@@ -1,4 +1,4 @@
-# Monopoly 83
+# Ruina & Fortuna
 
 ## Probar
 `npm install`, `npm run dev`, `npm test`.

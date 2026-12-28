@@ -44,10 +44,10 @@ export function createGame(players: Array<{ id: PlayerId; name: string }>, rng?:
     agreements: {}, rentDiscounts: [], pendingPayments: [], casinoUsedThisTurn: false,
     decks: { chance: deck('chance', rng), community: deck('community', rng) },
     rentDue: null, winnerIds: null, lastRoll: null,
-    marketHistory: { TechCorp: [], BioHealth: [], InfraGlobal: [] },
+    marketHistory: { TechCorp: [], BioHealth: [], InfraGlobal: [], NVDA: [] },
     lastPublicEvent: null, currentActivity: 'idle',
     vote: null, voteAfter: RULES.MAX_ROUNDS, activeCards: [], cardSeq: 0,
-    marketOdds: { TechCorp: 0.5, BioHealth: 0.5, InfraGlobal: 0.5 },
+    marketOdds: { TechCorp: 0.5, BioHealth: 0.5, InfraGlobal: 0.5, NVDA: 0.5 },
   };
   // 16 movimientos previos a la partida, para que la gráfica no empiece vacía.
   if (rng) for (let i = 0; i < 16; i++) advanceMarket(game, rng);

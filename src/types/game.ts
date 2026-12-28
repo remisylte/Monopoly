@@ -48,7 +48,7 @@ export type DeckId = 'chance' | 'community';
 
 export type BotDifficulty = 'easy' | 'normal' | 'hard';
 
-export type CompanyId = 'TechCorp' | 'BioHealth' | 'InfraGlobal';
+export type CompanyId = 'TechCorp' | 'BioHealth' | 'InfraGlobal' | 'NVDA';
 
 // ---------- Jugador ----------
 export interface MonopolyPlayer {
@@ -136,6 +136,7 @@ export const COMPANIES: Readonly<Record<CompanyId, Company>> = {
   TechCorp: { id: 'TechCorp', volatility: 'high', minReturn: -0.3, maxReturn: 0.5 },
   BioHealth: { id: 'BioHealth', volatility: 'medium', minReturn: -0.15, maxReturn: 0.25 },
   InfraGlobal: { id: 'InfraGlobal', volatility: 'low', minReturn: -0.05, maxReturn: 0.12 },
+  NVDA: { id: 'NVDA', volatility: 'high', minReturn: -0.3, maxReturn: 0.5 },
 };
 
 export interface Investment {

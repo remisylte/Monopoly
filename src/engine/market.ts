@@ -6,7 +6,7 @@ import type { Rng } from './core';
 export const HISTORY_SIZE = 20;
 const IDS = Object.keys(COMPANIES) as CompanyId[];
 /** Máximo que puede moverse cada empresa en una ronda. */
-export const SWING: Record<CompanyId, number> = { TechCorp: 0.25, BioHealth: 0.14, InfraGlobal: 0.06 };
+export const SWING: Record<CompanyId, number> = { TechCorp: 0.25, BioHealth: 0.14, InfraGlobal: 0.06, NVDA: 0.22 };
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 function change(id: CompanyId, up: boolean, event: MarketEvent | null, rng: Rng): number {
@@ -19,8 +19,10 @@ function change(id: CompanyId, up: boolean, event: MarketEvent | null, rng: Rng)
 
 /** Sobre un borrador: una vela por empresa y revalorización de todas las inversiones. */
 export function advanceMarket(s: GameState, rng: Rng): void {
-  s.marketHistory ??= { TechCorp: [], BioHealth: [], InfraGlobal: [] }; // partidas antiguas
-  s.marketOdds ??= { TechCorp: 0.5, BioHealth: 0.5, InfraGlobal: 0.5 };
+  s.marketHistory ??= { TechCorp: [], BioHealth: [], InfraGlobal: [], NVDA: [] }; // partidas antiguas
+  s.marketOdds ??= { TechCorp: 0.5, BioHealth: 0.5, InfraGlobal: 0.5, NVDA: 0.5 };
+  s.marketHistory.NVDA ??= []; // salas creadas antes de NVIDIA
+  s.marketOdds.NVDA ??= 0.5;
   for (const id of IDS) {
     const before = s.marketOdds[id];
     // Deriva al azar, con tendencia a volver al 50%.
