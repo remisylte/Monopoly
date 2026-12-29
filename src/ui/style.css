@@ -205,3 +205,4 @@ span.up{color:#22c55e}span.down{color:#ef4444}.trend{border:1px solid;border-rad
 .steps:hover,.steps:active,.steps:focus{scale:1.8;z-index:50}
 .sq.reach:has(.steps:hover),.sq.reach:has(.steps:active),.sq.reach:has(.steps:focus){z-index:40}
 body:has(.steps:hover) .tip,body:has(.steps:focus) .tip{display:none}
+.badge{display:block;margin-top:4px;padding:3px 8px;border:1px solid #FFC940;border-radius:8px;color:#FFC940;background:#050811;font-size:12px}

@@ -59,7 +59,7 @@ FULL.forEach((code, position) => {
   if (code === 'T') {
     const n = transports++;
     const def: PropertyDefinition = { id: `tr-${n + 1}`, name: TRANSPORTS[n]!, boardPosition: position, sector: 'transport', groupId: 'TR',
-      price: 300, mortgageValue: 150, buildingCost: 0, rentByLevel: TRANSPORTS.map((_, i) => 40 * (i + 1)) };
+      price: 300, mortgageValue: 150, buildingCost: 0, rentByLevel: TRANSPORTS.map((_, i) => Math.round((800 * (i + 1)) / TRANSPORTS.length)) };
     properties.push(def);
     squares.push({ position, type: 'property', name: def.name, propertyId: def.id });
     return;

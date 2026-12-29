@@ -16,7 +16,7 @@ boom|Auge Global: durante 2 rondas las subidas de la Bolsa son más fuertes.
 crisis|Tormenta Bursátil: durante 2 rondas la Bolsa baja más fuerte y sube menos.
 keep jailFree|Pase VIP de Cárcel (Guárdala): sales de la Cárcel sin pagar ni tirar.
 keep rentExemption|Exención de Alquiler (Guárdala): PERDONA UNA RENTA. Al caer en una propiedad rival, el banco paga la renta completa al dueño y tú no pagas.
-keep debtForgiveness|Perdón de Deuda (Guárdala): PERDONA DEUDA DEL BANCO. Resta hasta $500 de una deuda con el banco. No sirve para rentas.
+keep debtForgiveness|Perdón de Deuda (Guárdala): PERDONA DEUDA DEL BANCO. Resta hasta $3,000 de tus deudas con el banco. No sirve para rentas.
 to 91|Vuelo Directo a Tokio (casilla 91). Si pasas por Salida, cobras $400.
 to 81|Escala en Nueva York (casilla 81). Si pasas por Salida, cobras $400.
 to 42|Viaje a París (casilla 42). Si pasas por Salida, cobras $400.
@@ -59,7 +59,7 @@ money -300|Impuesto Ambiental: pagas $300 al banco.
 money -100|Recargo Administrativo: pagas $100 al banco.
 keep jailFree|Fianza Pagada (Guárdala): sales de la Cárcel sin pagar ni tirar.
 keep rentExemption|Acuerdo Vecinal (Guárdala): PERDONA UNA RENTA. Al caer en una propiedad rival, el banco paga la renta completa al dueño y tú no pagas.
-keep debtForgiveness|Rescate Financiero (Guárdala): PERDONA DEUDA DEL BANCO. Resta hasta $500 de una deuda con el banco. No sirve para rentas.
+keep debtForgiveness|Rescate Financiero (Guárdala): PERDONA DEUDA DEL BANCO. Resta hasta $3,000 de tus deudas con el banco. No sirve para rentas.
 jail|Directo a la Cárcel: vas directo a la Cárcel, sin pasar por Salida ni cobrar.
 to 6|Visita a Bogotá (casilla 6). Si pasas por Salida, cobras $400.
 to 53|Conferencia en Londres (casilla 53). Si pasas por Salida, cobras $400.

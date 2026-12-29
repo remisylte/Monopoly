@@ -1,3 +1,4 @@
+import { allIn } from './core';
 // Bolsa: cada ronda el precio de cada empresa sube o baja, y con él lo invertido.
 // La probabilidad de subir cambia poco a poco (hay rachas, que pueden girar).
 import { COMPANIES, RULES, type CompanyId, type GameState, type MarketEvent } from '../types/game';
@@ -38,7 +39,9 @@ export function advanceMarket(s: GameState, rng: Rng): void {
     if (list.length > HISTORY_SIZE) list.shift();
 
     for (const p of Object.values(s.players)) {
-      for (const inv of p.investments) if (inv.companyId === id) inv.amountInvested = Math.round(inv.amountInvested * (1 + rate));
+      // Todo o Nada: las caídas pesan la mitad y las subidas suman 5 puntos.
+      const own = allIn(s, p.id) ? (rate < 0 ? rate / 2 : rate + 0.05) : rate;
+      for (const inv of p.investments) if (inv.companyId === id) inv.amountInvested = Math.round(inv.amountInvested * (1 + own));
     }
   }
   // Tras 7 rondas se vende sola, al precio que tenga.

@@ -1,3 +1,4 @@
+import { allIn } from '../../engine/core';
 import { useEffect, useRef, useState } from 'react';
 import { RULES, type GameState } from '../../types/game';
 import { Token } from '../tokens';
@@ -36,6 +37,8 @@ export function Hud({ g, playerId, color, own, ownColor, muted, onMute, onCenter
           <Token id={mine.tokenId} color={ownColor} size={34} />
           <div><b>{mine.name}</b><span className="money">${mine.digitalBalance.toLocaleString('es')}</span><Delta key={own} value={mine.digitalBalance} /></div>
         </div>
+        {mine.truce && <span className="badge">🛡 Tregua por racha: -50%</span>}
+        {allIn(g, own) && <span className="badge">🔥 Todo o Nada activo</span>}
         <span className="turn" style={{ borderColor: color }}>Turno de {p.name}</span>
         <Timer playerId={playerId} rolling={g.phase === 'roll'} />
       </div>

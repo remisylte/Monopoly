@@ -21,7 +21,7 @@ export const RULES = {
   DIVIDEND_RATE: 0.02,
   MAX_INVESTMENT: 2000, // por empresa
   INVESTMENT_ROUNDS: 7,
-  DEBT_FORGIVENESS_CAP: 500,
+  DEBT_FORGIVENESS_CAP: 3000,
   LOAN_TERM_LAPS: 3,
   FAIR_TRADE_MIN_RATIO: 0.5,
   CASINO: {
@@ -75,6 +75,11 @@ export interface MonopolyPlayer {
   tokenId?: string;
   isBot?: boolean;
   rescued?: boolean;
+  /** Tregua por racha: turnos seguidos pagando renta y escudo del 50% en la siguiente. */
+  rentStreak?: number;
+  truce?: boolean;
+  truceFresh?: boolean;
+  paidRent?: boolean;
   botDifficulty?: BotDifficulty;
 }
 

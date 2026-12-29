@@ -36,6 +36,14 @@ export function returnCard(s: GameState, cardId: string): void {
   s.decks[cardId.startsWith('ch-') ? 'chance' : 'community'].push(cardId);
 }
 
+export const ALL_IN_DEBT = 1500;
+/** Todo o Nada: deuda con el banco (préstamos y cobros pendientes) de $1,500 o más. */
+export function allIn(s: GameState, id: PlayerId): boolean {
+  const loans = s.players[id]!.loans.reduce((t, l) => t + l.remainingBalance, 0);
+  const due = s.pendingPayments.reduce((t, d) => t + (d.debtorId === id && !d.creditorId ? d.amount : 0), 0);
+  return loans + due >= ALL_IN_DEBT;
+}
+
 export function logMove(s: GameState, from: PlayerId | null, to: PlayerId | null, amount: number | null, label: string): void {
   s.moveSeq = (s.moveSeq ?? 0) + 1;
   s.moves = [...(s.moves ?? []), { id: s.moveSeq, from, to, amount, label }].slice(-30);

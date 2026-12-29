@@ -155,10 +155,24 @@ function botPays(state: GameState, botId: PlayerId): GameState {
   return { ...s, currentTurnIndex: turnIndex };
 }
 
-function payRent(s: GameState, from: PlayerId, to: PlayerId, amount: number): void {
+function payRent(s: GameState, from: PlayerId, to: PlayerId, full: number): void {
+  const p = s.players[from]!;
+  const amount = p.truce ? Math.ceil(full / 2) : full;
+  const at = BOARD[p.position]!.propertyId;
+  if (p.truce) {
+    p.truce = false;
+    p.rentStreak = 0;
+  } else {
+    if (!p.paidRent) p.rentStreak = (p.rentStreak ?? 0) + 1;
+    if ((p.rentStreak ?? 0) >= 2 || (at && s.properties[at]!.buildingLevel === PENTHOUSE)) {
+      p.truce = p.truceFresh = true;
+      publish(s, from, 'debt', `🛡 Tregua por racha: ${p.name} tiene -50% en su siguiente renta`);
+    }
+  }
+  p.paidRent = true;
   const paid = s.players[from]!.digitalBalance >= amount;
   charge(s, from, to, amount, 'Renta');
-  publish(s, from, 'pay', `💸 ${s.players[from]!.name} ${paid ? 'pagó' : 'debe'} $${amount} de renta a ${s.players[to]!.name}`);
+  if (!p.truceFresh) publish(s, from, 'pay', `💸 ${s.players[from]!.name} ${paid ? 'pagó' : 'debe'} $${amount} de renta a ${s.players[to]!.name}`);
 }
 
 /** Resuelve la casilla en la que está el jugador. */
@@ -292,6 +306,9 @@ export function endTurn(state: GameState, rng: Rng): Result {
     s.activeCards = [];
     s.casinoUsedThisTurn = false;
     if (p.doublesStreak > 0 && !p.inJail && !p.isBankrupt) return; // repite turno
+    if (!p.paidRent) p.rentStreak = 0;
+    if (!p.truceFresh) p.truce = false; // vence si no la usó en este turno
+    p.paidRent = p.truceFresh = false;
     p.doublesStreak = 0;
     const before = s.currentTurnIndex;
     for (let i = 0; i < s.turnOrder.length; i++) {

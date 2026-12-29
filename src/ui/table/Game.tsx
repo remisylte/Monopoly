@@ -1,3 +1,4 @@
+import { allIn } from '../../engine/core';
 import { useEffect, useState, type ReactNode } from 'react';
 import { type CompanyId, type GameState, } from '../../types/game';
 import { BOARD, PROPERTY_BY_ID } from '../../data/board';
@@ -85,14 +86,14 @@ export function Game({ g, run, leave, mySeats, online, msg, setMsg }: {
   const actions: Action[] = [];
   if (myTurn) {
     if (g.rentDue) {
-      actions.push(action('💸', `Pagar ${money(g.rentDue.amount)}`, () => run(turn.resolveRent(g)), { big: true }));
+      actions.push(action('💸', `Pagar ${money(g.players[id]!.truce ? Math.ceil(g.rentDue.amount / 2) : g.rentDue.amount)}`, () => run(turn.resolveRent(g)), { big: true }));
       for (const c of p.heldCards.filter((c) => c.type === 'rentExemption'))
         actions.push(action('🃏', 'El banco paga la renta', () => run(turn.resolveRent(g, c.cardId))));
     }
     if (debt) actions.push(action('💸', `Deuda ${money(debt.amount)}`, () => run(tx.settleDebt(g)), { big: true }),
       action('🏳', 'Bancarrota', () => run(tx.declareBankruptcy(g))));
     if (p.heldCards.some((c) => c.type === 'debtForgiveness') && (debt ? !debt.creditorId : p.loans.some((l) => l.remainingBalance > 0)))
-      actions.push(action('🕊', 'Perdonar $500 al banco', () => run(tx.forgiveDebt(g))));
+      actions.push(action('🕊', 'Perdonar hasta $3,000', () => run(tx.forgiveDebt(g))));
     if (tx.canRescue(g)) actions.push(action('🛟', 'Rescate $5000', () => run(tx.rescue(g)), { big: true }));
     if (!p.isBankrupt) actions.push(action('🎰', 'Casino', open('Casino'), { small: true }));
     if (p.isBankrupt) actions.push(action('⏭', 'Terminar Turno', () => run(turn.endTurn(g, Math.random)), { big: true }));
@@ -134,7 +135,7 @@ export function Game({ g, run, leave, mySeats, online, msg, setMsg }: {
         {input}{Btn('Invertir', () => tx.invest(g, company, amount))}{Btn('Retirar', () => tx.divest(g, company, amount))}
       </div>
     </>,
-    'Casino': <><p>Apuesta de $100 a $2.500, una vez por turno. Probabilidad actual: {tx.casinoTier(amount) ? `${Math.round(tx.winChance(g, tx.casinoTier(amount)!.probability) * 100)}%` : '—'}</p>
+    'Casino': <><p>{allIn(g, id) && <b className="badge">🔥 Todo o Nada activo: si ganas cobras x3. </b>}Apuesta de $100 a $2.500, una vez por turno. Probabilidad actual: {tx.casinoTier(amount) ? `${Math.round(tx.winChance(g, tx.casinoTier(amount)!.probability) * 100)}%` : '—'}</p>
       <div className="row">{input}<button onClick={() => {
         const r = tx.placeBet(g, amount, Math.random);
         run(r);

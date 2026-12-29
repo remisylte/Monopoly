@@ -35,7 +35,7 @@ export function HeldMini({ id, on, onClick }: { id: string; on?: boolean; onClic
   const card = CARD_BY_ID[id]!;
   const [color, icon, what] = card.effects[0]![1] === 'jailFree' ? ['#FFC940', '🔓', 'Sales de la cárcel']
     : card.effects[0]![1] === 'rentExemption' ? ['#22c55e', '🛡', 'El banco paga una renta']
-    : ['#0ea5e9', '🏦', 'Resta $500 al banco'];
+    : ['#0ea5e9', '🏦', 'Hasta -$3,000 al banco'];
   return (
     <Mini color={color!} icon={icon!} title={card.text.split(' (')[0]!} on={on} onClick={onClick}>
       <small>{what}</small>

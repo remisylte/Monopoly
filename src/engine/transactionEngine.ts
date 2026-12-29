@@ -5,7 +5,7 @@ import {
 import { checkWinner } from './endGame';
 import { publish } from './public';
 import { BOARD, PROPERTIES, PROPERTY_BY_ID } from '../data/board';
-import { logMove, addRecord, changeScore, currentPlayerId, fail, isAmount, isBlocked, returnCard, update, buildStepCost, resaleValue, type Result, type Rng } from './core';
+import { allIn, logMove, addRecord, changeScore, currentPlayerId, fail, isAmount, isBlocked, returnCard, update, buildStepCost, resaleValue, type Result, type Rng } from './core';
 
 const me = (s: GameState) => s.players[currentPlayerId(s)]!;
 const inDebt = (s: GameState) => s.pendingPayments.some((d) => d.debtorId === currentPlayerId(s));
@@ -312,14 +312,14 @@ export const casinoTier = (amount: number) =>
 export function placeBet(state: GameState, amount: number, rng: Rng): Result {
   return update(state, (s) => {
     const p = me(s);
-    if (isBlocked(s)) return 'PENDING_PAYMENT';
+    // Con deudas o pagos pendientes también se puede apostar: es la oportunidad de salvarse.
     if (s.casinoUsedThisTurn) return 'ALREADY_BET';
     const tier = casinoTier(amount);
     if (!tier || !isAmount(amount)) return 'INVALID_AMOUNT';
     if (amount > p.digitalBalance) return 'INSUFFICIENT_FUNDS';
     p.digitalBalance -= amount;
     const won = rng() < winChance(s, tier.probability);
-    if (won) p.digitalBalance += Math.floor(amount * tier.multiplier);
+    if (won) p.digitalBalance += Math.floor(amount * (allIn(s, p.id) ? 3 : tier.multiplier));
     logMove(s, won ? null : p.id, won ? p.id : null, null, won ? 'Casino: ganó' : 'Casino: perdió');
     publish(s, p.id, 'casino', 'Apostó en el Casino', won ? '🎉 Ganó' : 'Perdió');
     s.casinoUsedThisTurn = true;
@@ -341,15 +341,17 @@ export function forgiveDebt(state: GameState): Result {
     const p = me(s);
     const c = p.heldCards.findIndex((x) => x.type === 'debtForgiveness');
     if (c < 0) return 'CARD_NOT_USABLE';
-    const due = s.pendingPayments.find((d) => d.debtorId === p.id && !d.creditorId);
-    const loan = p.loans.find((l) => l.remainingBalance > 0);
-    if (due) {
-      due.amount -= Math.min(due.amount, RULES.DEBT_FORGIVENESS_CAP);
-      s.pendingPayments = s.pendingPayments.filter((d) => d.amount > 0);
-    } else if (loan) {
-      loan.remainingBalance -= Math.min(loan.remainingBalance, RULES.DEBT_FORGIVENESS_CAP);
+    // El tope se reparte: primero los cobros pendientes del banco y luego los préstamos.
+    let left: number = RULES.DEBT_FORGIVENESS_CAP;
+    const take = (owed: number) => { const n = Math.min(owed, left); left -= n; return n; };
+    for (const d of s.pendingPayments) if (d.debtorId === p.id && !d.creditorId) d.amount -= take(d.amount);
+    s.pendingPayments = s.pendingPayments.filter((d) => d.amount > 0);
+    for (const loan of p.loans) {
+      if (loan.remainingBalance <= 0) continue;
+      loan.remainingBalance -= take(loan.remainingBalance);
       if (!loan.remainingBalance) loan.status = 'paid';
-    } else return 'NO_DEBT';
+    }
+    if (left === RULES.DEBT_FORGIVENESS_CAP) return 'NO_DEBT';
     returnCard(s, p.heldCards.splice(c, 1)[0]!.cardId);
   });
 }
