@@ -105,7 +105,7 @@ main{max-width:640px;margin:4vh auto;background:#0D1117;border:1px solid var(--p
 .scroll.filming{overflow:hidden}.tools{gap:4px}
 .hop{animation:jump .19s ease-out}@keyframes jump{50%{transform:translateY(-45%) scale(1.25)}}
 @media (prefers-reduced-motion:reduce){.cam{transition:none}.hop{animation:none}}
-.side{grid-column:25;grid-row:2/25;display:grid;grid-template-rows:repeat(22,minmax(0,1fr));gap:2px;min-height:0}.hop{animation-duration:.27s}
+.side{grid-column:33;grid-row:2/33;display:grid;grid-template-rows:repeat(32,minmax(0,1fr));gap:2px;min-height:0}.hop{animation-duration:.27s}
 
 .sq{overflow:visible;cursor:pointer}.band{border-radius:4px 4px 0 0}
 .board,.side,.sq,.pieces,.piece,.stand,.lift,.figure{transform-style:preserve-3d}
@@ -133,7 +133,7 @@ main{max-width:640px;margin:4vh auto;background:#0D1117;border:1px solid var(--p
 .piece:nth-child(even){z-index:1}
 
 /* Monumentos en la franja interior; el centro se encoge para dejarles sitio. */
-.center{grid-area:4/4/23/23;gap:1.5em;min-height:0}
+.center{grid-area:4/4/31/31;gap:1.5em;min-height:0}
 .logo{font-size:5em}.deck{width:16em;height:21em}.deck .art{width:6em;height:6em}
 .die-scene{--r:7em;width:14em;height:14em}
 .mon,.mon-stand,.mon-lift,.mon-figure{transform-style:preserve-3d}
@@ -206,3 +206,9 @@ span.up{color:#22c55e}span.down{color:#ef4444}.trend{border:1px solid;border-rad
 .sq.reach:has(.steps:hover),.sq.reach:has(.steps:active),.sq.reach:has(.steps:focus){z-index:40}
 body:has(.steps:hover) .tip,body:has(.steps:focus) .tip{display:none}
 .badge{display:block;margin-top:4px;padding:3px 8px;border:1px solid #FFC940;border-radius:8px;color:#FFC940;background:#050811;font-size:12px}
+/* 7 y 8 fichas en una casilla: dos filas de cuatro */
+.pieces[data-n="7"],.pieces[data-n="8"]{flex-wrap:wrap;align-content:flex-end;height:48%}
+.pieces[data-n="7"] .piece,.pieces[data-n="8"] .piece{height:62%;flex:0 0 25%;aspect-ratio:auto;margin:0}
+.side .pieces[data-n="7"],.side .pieces[data-n="8"]{height:56%}
+.hud-br{max-width:min(320px,55vw);text-align:right}
+.hud-br{bottom:auto;top:62px}

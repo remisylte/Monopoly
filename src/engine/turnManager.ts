@@ -33,8 +33,8 @@ function deck(id: DeckId, rng?: Rng): string[] {
 
 /** El orden de turnos es el orden del arreglo. */
 export function createGame(players: Array<{ id: PlayerId; name: string }>, rng?: Rng): GameState {
-  if (players.length < 2 || new Set(players.map((p) => p.id)).size !== players.length) {
-    throw new Error('Se necesitan al menos 2 jugadores con id único');
+  if (players.length < 2 || players.length > RULES.MAX_PLAYERS || new Set(players.map((p) => p.id)).size !== players.length) {
+    throw new Error('Se necesitan de 2 a 8 jugadores con id único');
   }
   const game: GameState = {
     players: Object.fromEntries(players.map((p) => [p.id, createPlayer(p.id, p.name)])),
@@ -100,6 +100,12 @@ function applyEffect(s: GameState, id: PlayerId, cardId: string, kind: string, a
   switch (kind) {
     case 'keep': p.heldCards.push({ cardId, type: arg as HeldCard['type'], transferable: true }); break;
     case 'money': gain(n); break;
+    case 'wealthTax':
+      for (const pid of s.turnOrder) {
+        const q = s.players[pid]!;
+        if (!q.isBankrupt && q.digitalBalance > n) charge(s, pid, null, n, 'Impuesto al Patrimonio');
+      }
+      break;
     case 'random': gain(n * (1 + Math.floor(rng() * 10))); break;
     case 'score': changeScore(p, n); break;
     case 'jail': sendToJail(p); break;

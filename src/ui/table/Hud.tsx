@@ -55,7 +55,8 @@ export function Hud({ g, playerId, color, own, ownColor, muted, onMute, onCenter
       </div>
       <div className="hud-br">
         <b>Ronda {g.round}{g.round <= RULES.MAX_ROUNDS && ` / ${RULES.MAX_ROUNDS}`}</b><span>Turno de {p.name}</span>
-        <span>Faltan por pasar Salida: {g.turnOrder.filter((x) => !g.players[x]!.isBankrupt && g.players[x]!.lapsCompleted < g.round).map((x) => g.players[x]!.name).join(', ')}</span>
+        <span>Faltan por pasar Salida: {g.turnOrder.filter((x) => !g.players[x]!.isBankrupt && g.players[x]!.lapsCompleted < g.round)
+          .map((x) => g.players[x]!.name).reduce((t, n, k, all) => (k === 0 ? n : k < 2 ? `${t}, ${n}` : k === 2 ? `${t} y ${all.length - 2} más` : t), '')}</span>
         {g.market.activeEvent && <span className="event">{EVENT[g.market.activeEvent.type]}</span>}
       </div>
     </>

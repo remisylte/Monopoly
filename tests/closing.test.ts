@@ -186,11 +186,11 @@ test('avisos públicos: compra, rechazo, casino y actividad sin cifras', () => {
 });
 
 test('la ronda avanza cuando todos pasan por Salida', () => {
-  let g = game(); g.players.a!.position = 92;
+  let g = game(); g.players.a!.position = 126;
   g = get(playRoll(g, rng, makeRoll(2, 3)));
   assert.equal(g.round, 1); // falta b
   g = get(endTurn(g, rng));
-  g.players.b!.position = 92;
+  g.players.b!.position = 126;
   g = get(playRoll(g, rng, makeRoll(2, 3)));
   assert.equal(g.round, 2);
 });

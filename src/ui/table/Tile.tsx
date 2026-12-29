@@ -26,7 +26,7 @@ export function Tile({ square, state, owner, pieces, active, reach, size, style,
         {ICONS[square.type]}
         <span className="name">{square.type === 'tax' ? `-$${square.taxAmount}` : LABEL[square.type]}</span>
       </>}
-      {!!reach && <em className={`steps ${square.position <= 24 ? 'b' : square.position <= 48 ? 'l' : square.position <= 72 ? 't' : 'r'}`} tabIndex={0} onClick={(e) => { e.stopPropagation(); e.currentTarget.focus(); }}>{reach}</em>}
+      {!!reach && <em className={`steps ${square.position <= 32 ? 'b' : square.position <= 64 ? 'l' : square.position <= 96 ? 't' : 'r'}`} tabIndex={0} onClick={(e) => { e.stopPropagation(); e.currentTarget.focus(); }}>{reach}</em>}
       <span className="pieces" data-n={pieces.length}>{pieces.map((x) => <Piece3D key={x.id} token={x.token} color={x.color} hop={x.hop} />)}</span>
     </div>
   );

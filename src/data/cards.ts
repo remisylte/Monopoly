@@ -17,9 +17,9 @@ crisis|Tormenta Bursátil: durante 2 rondas la Bolsa baja más fuerte y sube men
 keep jailFree|Pase VIP de Cárcel (Guárdala): sales de la Cárcel sin pagar ni tirar.
 keep rentExemption|Exención de Alquiler (Guárdala): PERDONA UNA RENTA. Al caer en una propiedad rival, el banco paga la renta completa al dueño y tú no pagas.
 keep debtForgiveness|Perdón de Deuda (Guárdala): PERDONA DEUDA DEL BANCO. Resta hasta $3,000 de tus deudas con el banco. No sirve para rentas.
-to 91|Vuelo Directo a Tokio (casilla 91). Si pasas por Salida, cobras $400.
-to 81|Escala en Nueva York (casilla 81). Si pasas por Salida, cobras $400.
-to 42|Viaje a París (casilla 42). Si pasas por Salida, cobras $400.
+to 114|Vuelo Directo a Tokio (casilla 114). Si pasas por Salida, cobras $400.
+to 103|Escala en Nueva York (casilla 103). Si pasas por Salida, cobras $400.
+to 49|Viaje a París (casilla 49). Si pasas por Salida, cobras $400.
 casino|Directo al Casino: avanzas al próximo Casino y tienes +10% de probabilidad al apostar allí.
 jail|Arresto Express: vas directo a la Cárcel, sin pasar por Salida ni cobrar.
 step -4|Retroceso Inesperado: retrocedes 4 casillas.
@@ -62,9 +62,9 @@ keep rentExemption|Acuerdo Vecinal (Guárdala): PERDONA UNA RENTA. Al caer en un
 keep debtForgiveness|Rescate Financiero (Guárdala): PERDONA DEUDA DEL BANCO. Resta hasta $3,000 de tus deudas con el banco. No sirve para rentas.
 jail|Directo a la Cárcel: vas directo a la Cárcel, sin pasar por Salida ni cobrar.
 to 6|Visita a Bogotá (casilla 6). Si pasas por Salida, cobras $400.
-to 53|Conferencia en Londres (casilla 53). Si pasas por Salida, cobras $400.
-to 71|Cumbre en Seúl (casilla 71). Si pasas por Salida, cobras $400.
-to 65|Paseo a Sídney (casilla 65). Si pasas por Salida, cobras $400.
+to 67|Conferencia en Londres (casilla 67). Si pasas por Salida, cobras $400.
+to 85|Cumbre en Seúl (casilla 85). Si pasas por Salida, cobras $400.
+to 79|Paseo a Sídney (casilla 79). Si pasas por Salida, cobras $400.
 collect 150|Ronda de Aporte: recibes $150 de cada jugador activo.
 pay 50|Donación Comunitaria: pagas $50 a cada jugador activo.
 score 40|Score en Alza: tu Score sube 40 puntos.
@@ -74,6 +74,7 @@ score -60|Penalización de Crédito: tu Score baja 60 puntos.
 sector commercial|Bono Comercial: recibes $100 del banco por cada propiedad comercial.
 shares InfraGlobal 150|Inversión en InfraGlobal: si tienes acciones de InfraGlobal, recibes $150 en efectivo; si no, $50.
 shares BioHealth 200|Inversión en BioHealth: si tienes acciones de BioHealth, recibes $200 en efectivo; si no, $50.
+wealthTax 1000|Impuesto al Patrimonio: todos los jugadores con más de $1,000 en efectivo pagan $1,000 al Banco. Quienes tengan menos quedan exentos.
 capital|Retorno de Capital: el banco te paga el 10% de tu saldo (mínimo $100, máximo $500).
 random 100|Hallazgo: el banco te paga entre $100 y $1000.`),
 ];

@@ -34,14 +34,14 @@ export function joinRoom(db: RoomAdapter, code: string, name: string): Promise<b
   return db.transact(code, (room) => {
     if (!room) return undefined;
     if (room.members[uid]) return room; // reconexión
-    if (room.state || room.seats.length >= 6) return undefined;
+    if (room.state || room.seats.length >= 8) return undefined;
     return { ...room, members: { ...room.members, [uid]: true }, seats: [...room.seats, { uid, name, token: freeToken(room.seats) }] };
   });
 }
 
 export function addBot(db: RoomAdapter, code: string, bot: BotDifficulty): Promise<boolean> {
   return db.transact(code, (room) => {
-    if (!room || room.state || room.hostUid !== db.uid() || room.seats.length >= 6) return undefined;
+    if (!room || room.state || room.hostUid !== db.uid() || room.seats.length >= 8) return undefined;
     return { ...room, seats: [...room.seats, { name: `Bot ${room.seats.length}`, token: freeToken(room.seats), bot }] };
   });
 }

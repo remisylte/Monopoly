@@ -4,10 +4,11 @@ import { GROUP_COLOR, PROPERTIES, PROPERTY_BY_ID } from '../../data/board';
 import { CARD_BY_ID } from '../../data/cards';
 import { HeldMini, PropCard } from './Mini';
 
-const TRANSPORT = Array.from({ length: 12 }, (_, i) => `Con ${i + 1} transporte(s)`);
+const TRANSPORT = Array.from({ length: 16 }, (_, i) => `Con ${i + 1} transporte(s)`);
 const LEVELS = ['Terreno', '1 casa', '2 casas', '3 casas', '4 casas', '1 hotel', '2 hoteles', '♛ Penthouse'];
 const COUNTRY: Record<string, string> = { CO: 'Colombia', MX: 'México', BR: 'Brasil', AR: 'Argentina', ES: 'España', IT: 'Italia',
-  FR: 'Francia', DE: 'Alemania', UK: 'Reino Unido', CA: 'Canadá', AU: 'Australia', KR: 'Corea del Sur', CN: 'China', US: 'Estados Unidos', CH: 'Suiza', JP: 'Japón' };
+  FR: 'Francia', DE: 'Alemania', UK: 'Reino Unido', CA: 'Canadá', AU: 'Australia', KR: 'Corea del Sur', CN: 'China', US: 'Estados Unidos', CH: 'Suiza', JP: 'Japón',
+  EG: 'Egipto', VN: 'Vietnam', MA: 'Marruecos', TH: 'Tailandia', IN: 'India', CL: 'Chile', RU: 'Rusia', GR: 'Grecia', TU: 'Turquía', NO: 'Noruega', AE: 'Emiratos Árabes' };
 
 export function TitleCard({ id, level }: { id: string; level?: number }) {
   const d = PROPERTY_BY_ID[id]!;

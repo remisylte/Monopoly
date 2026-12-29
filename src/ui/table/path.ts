@@ -3,7 +3,7 @@ import { RULES } from '../../types/game';
 export const READ_MS = 2400; // animación de los dados + 0.8 s para leerlos
 export const STEP_MS = 270;
 export const HOLD_MS = 700;
-const GO_TO_JAIL = 72;
+const GO_TO_JAIL = 96;
 
 /** Casillas que recorre la ficha: paso a paso según los dados y salto final si una carta la mueve. */
 export function walkPath(from: number, total: number, to: number, jailed: boolean): number[] {

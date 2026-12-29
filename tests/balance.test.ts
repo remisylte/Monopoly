@@ -6,15 +6,15 @@ import { placeBet } from '../src/engine/transactionEngine';
 
 const game = () => createGame([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }]);
 
-test('renta de transportes: $67 con 1, $400 con 6 y $800 con 12; las hipotecas no cuentan', () => {
+test('renta de transportes: $75 con 1, $600 con 8 y $1,200 con 16; las hipotecas no cuentan', () => {
   const g = game();
   const rent = (n: number) => {
-    for (let i = 1; i <= 12; i++) g.properties[`tr-${i}`]!.ownerId = i <= n ? 'a' : null;
+    for (let i = 1; i <= 16; i++) g.properties[`tr-${i}`]!.ownerId = i <= n ? 'a' : null;
     return calculateRent(g, 'tr-1', 'b');
   };
-  assert.deepEqual([1, 6, 12].map(rent), [67, 400, 800]);
-  g.properties['tr-12']!.isMortgaged = true;
-  assert.equal(calculateRent(g, 'tr-1', 'b'), 733);
+  assert.deepEqual([1, 8, 16].map(rent), [75, 600, 1200]);
+  g.properties['tr-16']!.isMortgaged = true;
+  assert.equal(calculateRent(g, 'tr-1', 'b'), 1125);
 });
 
 test('se puede apostar con pagos pendientes, pero solo con el saldo disponible', () => {

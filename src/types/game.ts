@@ -2,7 +2,8 @@
 // Dinero en enteros; tasas como fracción (0.02 = 2%).
 
 export const RULES = {
-  BOARD_SIZE: 95, // posiciones 0..79, Salida = 0
+  MAX_PLAYERS: 8,
+  BOARD_SIZE: 129, // posiciones 0..79, Salida = 0
   DIE_SIDES: 12,
   STARTING_BALANCE: 5000,
   CREDIT: { MIN: 300, MAX: 900, BASE: 500, BLOCK_BELOW: 400, ON_TIME: 50, DEFAULT: -100 },
@@ -10,7 +11,7 @@ export const RULES = {
   GO_SALARY: 400, // se suma a los dividendos
   BASE_INTEREST_RATE: 0.1,
   MAX_DOUBLES: 3,
-  JAIL_POSITION: 24,
+  JAIL_POSITION: 32,
   JAIL_FINE: 500,
   MAX_JAIL_ATTEMPTS: 3,
   TECH_INNOVATION_BONUS: 0.2,

@@ -1,3 +1,4 @@
+import { PLAYER_COLORS } from '../tokens';
 import { allIn } from '../../engine/core';
 import { useEffect, useState, type ReactNode } from 'react';
 import { type CompanyId, type GameState, } from '../../types/game';
@@ -19,7 +20,6 @@ import { Hud } from './Hud';
 import { Dock, type Action } from './Dock';
 import { BuyModal, Properties } from './Cards';
 
-const COLORS = ['#e5484d', '#3b82f6', '#22a06b', '#d97706', '#A370F7', '#00FFFF'];
 const money = (n: number) => `$${n.toLocaleString('es')}`;
 const stored = (key: string, fallback: any) => { try { return JSON.parse(localStorage.getItem(key)!) ?? fallback; } catch { return fallback; } };
 const keep = (key: string, value: unknown) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* sin guardado */ } };
@@ -60,7 +60,7 @@ export function Game({ g, run, leave, mySeats, online, msg, setMsg }: {
   const me = g.players[viewer]!;
   const human = (x: string) => !g.players[x]!.isBot;
   const own = online ? mySeats.find(human) ?? mySeats[0]! : human(id) ? id : g.turnOrder.find(human) ?? id;
-  const color = (x: string) => colors[x] ?? COLORS[g.turnOrder.indexOf(x)]!;
+  const color = (x: string) => colors[x] ?? PLAYER_COLORS[g.turnOrder.indexOf(x)]!;
   const here = BOARD[p.position]!;
   const debt = g.pendingPayments.find((d) => d.debtorId === id);
   const canBuy = g.phase === 'resolveSquare' && !!here.propertyId && !g.properties[here.propertyId]!.ownerId;

@@ -23,16 +23,16 @@ const ART: Record<string, [string, string]> = {
 /** Cuatro huecos de 3 casillas por lado, en el mismo orden que los países. */
 const PLACES = Object.keys(ART).map((code) => {
   const at = PROPERTIES.find((p) => p.groupId === code)!.boardPosition;
-  const side = at < 24 ? 0 : at < 48 ? 1 : at < 72 ? 2 : 3;
+  const side = at < 32 ? 0 : at < 64 ? 1 : at < 96 ? 2 : 3;
   return { code, side, at };
 });
 
 function area(side: number, order: number): object {
-  const along = side < 2 ? 19 - order * 5 : 4 + order * 5; // abajo e izquierda corren al revés
+  const along = side < 2 ? 27 - order * 7 : 4 + order * 7; // abajo e izquierda corren al revés
   const span = `${along} / span 3`;
-  if (side === 0) return { gridRow: '23 / span 2', gridColumn: span };
+  if (side === 0) return { gridRow: '31 / span 2', gridColumn: span };
   if (side === 2) return { gridRow: '2 / span 2', gridColumn: span };
-  return { gridColumn: side === 1 ? '2 / span 2' : '23 / span 2', gridRow: span };
+  return { gridColumn: side === 1 ? '2 / span 2' : '31 / span 2', gridRow: span };
 }
 
 export function Monuments({ active }: { active?: string }) {

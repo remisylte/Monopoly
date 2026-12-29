@@ -1,3 +1,5 @@
+export const PLAYER_COLORS = ['#e5484d', '#3b82f6', '#22a06b', '#d97706', '#A370F7', '#00FFFF', '#ff4fc3', '#fde047'];
+
 export const TOKENS: Record<string, [string, string, string]> = {
   barco: ['Transporte', 'Velero', 'M3 16h18l-3 4H6zM12 3v11H5z'],
   jet: ['Transporte', 'Jet', 'M2 13l8-2 4-8h2l-2 8 7 1v2l-7 1 2 6h-2l-4-6-8-1z'],

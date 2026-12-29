@@ -1,3 +1,4 @@
+import { PLAYER_COLORS } from './tokens';
 import { useEffect, useRef, useState } from 'react';
 import { currentPlayerId, type Result } from '../engine/core';
 import * as turn from '../engine/turnManager';
@@ -13,8 +14,7 @@ import { VoteModal } from './table/VoteModal';
 import { Game } from './table/Game';
 import type { GameState } from '../types/game';
 
-const COLORS = ['#e5484d', '#3b82f6', '#22a06b', '#d97706', '#8b5cf6', '#0891b2'];
-const KEY = 'monopoly-save-v4';
+const KEY = 'monopoly-save-v7';
 const ERRORS: Record<string, string> = {
   INSUFFICIENT_FUNDS: 'Saldo insuficiente', INVESTMENT_CAP: 'Máximo $2,000 por empresa', PENDING_PAYMENT: 'Primero paga tu deuda', CREDIT_LIMIT: 'Supera tu límite de crédito',
   INCOMPLETE_GROUP: 'Necesitas el grupo completo sin hipotecas', SELL_BUILDINGS_FIRST: 'Vende primero los edificios',
@@ -38,7 +38,7 @@ function Setup({ start, goOnline, status }: { start: (g: GameState) => void } & 
       {status && <p>{status}</p>}
       {list.map((p, i) => (
         <div className="row" key={i}>
-          <Token id={p.token} color={COLORS[i]!} size={32} />
+          <Token id={p.token} color={PLAYER_COLORS[i]!} size={32} />
           <input value={p.name} onChange={(e) => edit(i, { name: e.target.value })} />
           <select value={p.token} onChange={(e) => edit(i, { token: e.target.value })}>
             {ids.map((id) => <option key={id} value={id}>{TOKENS[id]![0]}: {TOKENS[id]![1]}</option>)}
@@ -49,7 +49,7 @@ function Setup({ start, goOnline, status }: { start: (g: GameState) => void } & 
         </div>
       ))}
       <div className="row">
-        <button disabled={list.length >= 6} onClick={() => set([...list, { name: `Jugador ${list.length + 1}`, token: ids[list.length]!, bot: '' }])}>+ Jugador</button>
+        <button disabled={list.length >= 8} onClick={() => set([...list, { name: `Jugador ${list.length + 1}`, token: ids[list.length]!, bot: '' }])}>+ Jugador</button>
         <button disabled={list.length <= 2} onClick={() => set(list.slice(0, -1))}>− Jugador</button>
         <button className="main" onClick={() => {
           const g = turn.createGame(list.map((p, i) => ({ id: `p${i}`, name: p.name || `Jugador ${i + 1}` })), rng);

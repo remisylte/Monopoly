@@ -7,7 +7,7 @@ const SECTIONS: Array<[string, string]> = [
   ['Tu turno', `Una tirada de 2d12. Dobles: repites; al tercero vas a la cárcel. Pasar por Salida da $${RULES.GO_SALARY} y dividendos.`],
   ['Construir', 'Necesitas todas las ciudades del país sin hipotecas: 4 casas, 2 hoteles y Penthouse (cuesta 3×). Se vende al 50%.'],
   ['Préstamos y score', `Debes devolver en ${RULES.LOAN_TERM_LAPS} vueltas. Pagar a tiempo sube tu score; incumplir lo baja. Con menos de ${RULES.CREDIT.BLOCK_BELOW} no hay crédito.`],
-  ['Transportes', '12 en total, a $300 cada uno. La renta sube con los que tengas sin hipotecar: 1 = $67, 6 = $400, 12 = $800. No admiten construcciones.'],
+  ['Transportes', '16 en total (trenes, buses, aeropuertos y puertos), a $300 cada uno. Renta de $75 por cada uno que tengas sin hipotecar: 1 = $75, 8 = $600, 16 = $1,200. No admiten construcciones.'],
   ['Tregua por racha', 'Si pagas renta 2 turnos seguidos, o en un Penthouse rival, tu siguiente renta cuesta la mitad. Vence si no la usas en tu próximo turno.'],
   ['Perdón de deuda', 'La carta resta hasta $3,000 de tus deudas con el banco (cobros pendientes y préstamos). No sirve para rentas y lo que sobre se pierde.'],
   ['Todo o Nada', 'Con $1,500 o más de deuda con el banco: en el Casino cobras x3 si ganas, y en la Bolsa tus caídas pesan la mitad y tus subidas suman 5 puntos.'],

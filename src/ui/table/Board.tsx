@@ -10,8 +10,8 @@ import { CenterTable } from './CenterTable';
 
 /** Anillo de 83: tres lados con 19 casillas y el de Tokio → Salida con 22, algo más bajas. */
 const cell = (i: number): [number, number] =>
-  i <= 24 ? [25, 25 - i] : i <= 48 ? [49 - i, 1] : [1, i - 47];
-const LAST_CORNER = 72;
+  i <= 32 ? [33, 33 - i] : i <= 64 ? [65 - i, 1] : [1, i - 63];
+const LAST_CORNER = 96;
 const clamp = (n: number) => Math.min(84, Math.max(30, Math.round(n)));
 const TILT = 22;
 const DEPTH = 1400;
@@ -44,7 +44,7 @@ export function Board({ g, playerId, colorOf, focus, onMoving }: {
   }, []);
 
   // Escritorio: medir la proyección inclinada para que entren los 4 lados.
-  const side = 25 * size + 24 * 2 + 64;
+  const side = 33 * size + 32 * 2 + 64;
   const sin = Math.sin((TILT * Math.PI) / 180);
   const cos = Math.cos((TILT * Math.PI) / 180);
   const near = DEPTH / (DEPTH - (side / 2) * sin);
@@ -123,7 +123,7 @@ export function Board({ g, playerId, colorOf, focus, onMoving }: {
         }}>
         <div className="cam" ref={layer}><div className="fit" style={desktop ? { width: side, height: side, marginLeft: -side / 2, marginTop: -side / 2,
           transform: `translateY(${(-(top + bottom) / 2) * scale}px) scale(${scale})` } : undefined}>
-          <div className="board" style={{ gridTemplate: `repeat(25,${size}px)/repeat(25,${size}px)`, fontSize: size / 5 }}>
+          <div className="board" style={{ gridTemplate: `repeat(33,${size}px)/repeat(33,${size}px)`, fontSize: size / 5 }}>
             {BOARD.slice(0, LAST_CORNER + 1).map((s) => {
               const [row, column] = cell(s.position);
               return tile(s, { gridRow: row, gridColumn: column });
