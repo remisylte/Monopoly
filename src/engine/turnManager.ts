@@ -1,3 +1,5 @@
+import { PENTHOUSE } from './core';
+import { divest, mortgage, sellBuilding, settleDebt } from './transactionEngine';
 import { RULES, type DeckId, type GameState, type HeldCard, type MonopolyPlayer, type PlayerId, type TurnPhase } from '../types/game';
 import { BOARD, PROPERTIES, PROPERTY_BY_ID } from '../data/board';
 import { CARDS, CARD_BY_ID } from '../data/cards';
@@ -118,12 +120,39 @@ function applyEffect(s: GameState, id: PlayerId, cardId: string, kind: string, a
     case 'perProperty': gain(-Math.min(400, n * p.properties.length)); break;
     case 'perBuilding': gain(-n * p.properties.reduce((t, x) => t + s.properties[x]!.buildingLevel, 0)); break;
     case 'sector': gain(100 * p.properties.filter((x) => PROPERTY_BY_ID[x]!.sector === arg).length); break;
-    case 'collect': for (const r of rivals) charge(s, r, id, n, 'Carta'); break;
+    case 'collect': {
+      for (const r of rivals) charge(s, r, id, n, 'Carta');
+      for (const r of rivals) if (s.players[r]!.isBot) s = botPays(s, r);
+      const owing = rivals.filter((r) => s.pendingPayments.some((d) => d.debtorId === r && d.creditorId === id));
+      if (owing.length) publish(s, id, 'debt', `⏳ Sin saldo, quedan debiendo a ${s.players[id]!.name}: ${owing.map((r) => s.players[r]!.name).join(', ')}`);
+      break;
+    }
     case 'pay': for (const r of rivals) charge(s, id, r, n, 'Carta'); break;
     case 'shares': gain(p.investments.some((i) => i.companyId === arg) ? Number(extra) : 50, null); break;
     case 'capital': gain(Math.min(500, Math.max(100, Math.floor(p.digitalBalance / 10)))); break;
   }
   return s;
+}
+
+/** Un bot sin saldo vende o hipoteca en el momento para pagar lo que le cobra una carta. */
+function botPays(state: GameState, botId: PlayerId): GameState {
+  if (!state.pendingPayments.some((d) => d.debtorId === botId)) return state;
+  const turnIndex = state.currentTurnIndex;
+  let s: GameState = { ...state, currentTurnIndex: state.turnOrder.indexOf(botId) };
+  const attempt = (result: ReturnType<typeof settleDebt>) => { if (result.ok) s = result.value; };
+  const { investments, properties } = s.players[botId]!;
+  const tries = [
+    ...investments.map((i) => () => divest(s, i.companyId, i.amountInvested)),
+    ...properties.flatMap((p) => Array.from({ length: PENTHOUSE }, () => () => sellBuilding(s, p))),
+    ...properties.map((p) => () => mortgage(s, p)),
+  ];
+  attempt(settleDebt(s));
+  for (const next of tries) {
+    if (!s.pendingPayments.some((d) => d.debtorId === botId)) break;
+    attempt(next());
+    attempt(settleDebt(s));
+  }
+  return { ...s, currentTurnIndex: turnIndex };
 }
 
 function payRent(s: GameState, from: PlayerId, to: PlayerId, amount: number): void {

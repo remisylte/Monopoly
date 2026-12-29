@@ -263,7 +263,7 @@ export interface Candle { open: number; high: number; low: number; close: number
 export type Activity = 'idle' | 'thinking' | 'properties' | 'bolsa' | 'casino' | 'trades';
 
 export interface PublicEvent {
-  id: number; playerId: PlayerId; type: 'buy' | 'skip' | 'card' | 'casino' | 'pay' | 'trade'; title: string; detail?: string;
+  id: number; playerId: PlayerId; type: 'buy' | 'skip' | 'card' | 'casino' | 'pay' | 'trade' | 'debt'; title: string; detail?: string;
 }
 
 export interface ActiveCard {
